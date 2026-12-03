@@ -1,0 +1,230 @@
+export const TOPICS = [
+  "Arrays",
+  "Strings",
+  "Hashing",
+  "Sorting",
+  "Recursion",
+  "Dynamic Programming",
+  "Graphs",
+  "Math",
+  "Two Pointers",
+  "Sliding Window",
+  "Binary Search",
+  "Greedy",
+  "Bit Manipulation",
+  "Stacks & Queues",
+  "Trees",
+  "Linked Lists",
+] as const;
+export type Topic = (typeof TOPICS)[number];
+
+export const DIFFICULTIES = ["Easy", "Medium", "Hard"] as const;
+export type Difficulty = (typeof DIFFICULTIES)[number];
+
+export type Status = "Verified" | "Failed" | "Duplicate";
+
+export interface Example {
+  input: string;
+  output: string;
+}
+
+export interface TestCase {
+  input: string;
+  expected: string;
+  actual: string | null;
+  passed: boolean | null;
+  edge_case: boolean;
+}
+
+export interface Validation {
+  solvable: boolean;
+  tests_passed: number;
+  tests_total: number;
+  deterministic: boolean;
+  anti_trivial_passed: boolean | null;
+  anti_trivial_check?: "Passed" | "Failed" | "Skipped";
+  duplicate_check?: "Passed" | "Rejected" | "Skipped";
+  duplicate_threshold?: number;
+  duplicate_score: number;
+  status: Status;
+  failure_reason: string | null;
+  attempts: number;
+  validated_at: string;
+}
+
+export interface Provenance {
+  model: string;
+  pipeline_version: "1.0";
+  generated_at: string;
+}
+
+export interface TaskPackage {
+  id: string;
+  title: string;
+  topic: Topic;
+  difficulty: Difficulty;
+  language: "Python";
+  statement: string;
+  input_format: string;
+  output_format: string;
+  constraints: string[];
+  examples: Example[];
+  reference_solution: string;
+  tests: TestCase[];
+  validation: Validation;
+  provenance: Provenance;
+}
+
+export type TaskListItem = Omit<TaskPackage, "reference_solution">;
+
+export interface Stats {
+  total_generated: number;
+  total_verified: number;
+  pass_rate_percent: number;
+  average_difficulty: string;
+  by_topic: Record<string, number>;
+  by_difficulty: Record<string, number>;
+  recent: TaskListItem[];
+}
+
+export interface GenerateRequest {
+  topic: Topic;
+  difficulty: Difficulty;
+  language: "Python";
+  count: number;
+  tests_per_task?: number;
+  repair_attempts?: number;
+  gates?: { anti_trivial: boolean; duplicate: boolean };
+}
+
+export interface RunEvent {
+  at: string;
+  message: string;
+}
+
+export interface GenerateRunResult {
+  id: string;
+  title: string;
+  topic: Topic;
+  difficulty: Difficulty;
+  tests_passed: number;
+  tests_total: number;
+  duplicate_score: number;
+  status: Status;
+}
+
+export interface GenerationRun {
+  run_id: string;
+  requested: number;
+  completed: number;
+  verified: number;
+  failed: number;
+  duplicates: number;
+  stage: string;
+  events: RunEvent[];
+  results: GenerateRunResult[];
+  cancelled: boolean;
+  started_at: string;
+}
+
+export interface RunSummary {
+  run_id: string;
+  started_at: string;
+  finished_at: string;
+  status: "completed" | "cancelled";
+  topic: string;
+  difficulty: string;
+  requested: number;
+  verified: number;
+  failed: number;
+  duplicates: number;
+  duration_ms: number;
+}
+
+export interface EngineStatus {
+  primary: { provider: string; model: string; key_configured: boolean };
+  fallback: { provider: string; model: string; key_configured: boolean };
+  fallback_enabled: boolean;
+}
+
+export interface AppSettings {
+  generation: {
+    topic: Topic;
+    difficulty: Difficulty;
+    count: number;
+    tests_per_task: number;
+    repair_attempts: number;
+  };
+  validation: {
+    timeout_s: number;
+    duplicate_threshold: number;
+    anti_trivial_default: boolean;
+    duplicate_default: boolean;
+  };
+  appearance: {
+    motion: "full" | "reduced";
+    density: "comfortable" | "compact";
+  };
+  engine: {
+    primary_model:
+      | "qwen/qwen3-coder:free"
+      | "deepseek/deepseek-chat-v3-0324:free"
+      | "meta-llama/llama-3.3-70b-instruct:free"
+      | "gemini-2.0-flash";
+    fallback_enabled: boolean;
+  };
+}
+
+export interface CodeDiagnostic {
+  line: number;
+  column: number;
+  endLine: number;
+  endColumn: number;
+  message: string;
+  severity: "error" | "warning";
+}
+
+export interface EvalLogLine {
+  at: string;
+  line: string;
+  level: "info" | "warn" | "error";
+}
+
+export interface EvalTestRecord {
+  index: number;
+  input: string;
+  expected: string;
+  actual: string;
+  passed: boolean;
+  duration_ms: number;
+}
+
+export interface EvalLogRecord {
+  job_id: string;
+  task_id: string;
+  status: "running" | "done" | "error";
+  log: EvalLogLine[];
+  stdout: string;
+  stderr: string;
+  exit_code: number | null;
+  duration_ms: number;
+  total: number;
+  tests: EvalTestRecord[];
+}
+
+export interface EvaluateResult {
+  passed: number;
+  total: number;
+  results: Array<{
+    input: string;
+    expected: string;
+    actual: string;
+    passed: boolean;
+    durationMs: number;
+  }>;
+  totalDurationMs: number;
+}
+
+export interface ApiError {
+  error: string;
+}

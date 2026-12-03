@@ -1,0 +1,267 @@
+MASTER PROMPT - BUILD "PROVA" - AI CODING TASK FACTORY (COMPLETE PRODUCT, ONE PROMPT)
+
+================================================================
+SECTION A - YOUR ROLE AND MISSION
+================================================================
+You are a senior full-stack engineer and product designer working as an autonomous build agent. Your mission: build the complete, working, production-quality web application described in this single prompt, from an empty project folder to a running product, without asking follow-up questions and without leaving placeholders, stubs, TODO comments, mock buttons, or dead ends. Every screen, every button, every API route, and every pipeline stage described here must actually work with real data and real logic.
+
+The product is called PROVA. "Prova" is the Italian word for "test" and "proof". Prova is an AI Coding Task Factory: a system that automatically generates original coding problems, writes reference solutions, produces test cases, and then PROVES each task is valid by executing the solution against the tests in a sandbox. It serves teams that evaluate AI coding agents (systems like Claude Code, Codex, and Antigravity): those agents are the students, and Prova is the examiner that writes the question paper, the answer key, and the marking scheme, then verifies the paper is fair before anyone sits the exam.
+
+Context: this product is being built for the Innodata AI Hackathon 2026, Challenge 01 - Coding Task Factory. It will be judged on: Working Implementation (25%), Accuracy and Validation (25%), Meaningful Variation (20%), Originality and Engineering (15%), Practical Impact and Clarity (15%). Build so that a judge can open the app, generate a brand new task live, watch it being verified by real code execution, open its validation report, and export it - all within three minutes.
+
+Build the application phase by phase exactly as ordered in Section N. After each phase, run the project, fix every error, and only then continue. The final result must run with a single documented command sequence and must never depend on any paid service.
+
+================================================================
+SECTION B - THE PIPELINE (CORE LOGIC OF THE PRODUCT)
+================================================================
+The heart of Prova is a seven-stage pipeline. Implement every stage as real server-side logic.
+
+Stage 1 - Input. The user chooses: topic (one of Arrays, Strings, Hashing, Sorting, Recursion, Dynamic Programming, Graphs, Math), difficulty (Easy, Medium, Hard), language (Python in this version), and number of tasks to generate (1 to 20).
+
+Stage 2 - Problem Generation. An LLM writes an original coding problem in strict JSON: title, problem statement, input format, output format, constraints list, and at least two worked examples with input and output.
+
+Stage 3 - Solution Generation. The LLM writes a correct reference solution in Python: a complete program that reads from standard input and writes to standard output.
+
+Stage 4 - Test Generation. The LLM proposes test inputs only: a minimum of 8 cases per task, including at least 2 edge cases (empty or minimal input, maximum boundary, duplicates, negative numbers, single element - whichever fits the problem). Expected outputs are NEVER written by the LLM. Expected outputs are computed by executing the reference solution on each test input. This separation is the core engineering principle of the product: the LLM proposes, execution disposes.
+
+Stage 5 - Sandbox Validation. The reference solution is executed against every test in an isolated sandbox runner with a 5 second timeout per run. A task must pass 100% of its tests. Each test is executed TWICE; if the two runs disagree, the task is non-deterministic and is rejected. If validation fails, a repair loop sends the failing test details back to the LLM for a corrected solution, up to 2 repair attempts. After that, the task is discarded and the reason is logged and visible.
+
+Stage 6 - Quality Gates. Two more checks run before a task may be called Verified. (a) Anti-triviality: the LLM writes a deliberately naive, simplistic solution; this naive solution is executed and it MUST fail at least one test. If the naive solution passes everything, the tests are too weak and the task is rejected. (b) Duplicate check: the new problem statement is compared with every Verified task already in the library using token-based Jaccard similarity; a score of 0.85 or higher means near-duplicate and the task is rejected.
+
+Stage 7 - Packaging. A surviving task is stored as one complete Task Package (schema in Section E) including the full validation report and provenance (which model generated it, pipeline version, timestamp). The dashboard statistics and the task library update immediately.
+
+Status vocabulary used everywhere in the product: Verified, Failed, Duplicate, Generating. No other status words.
+
+================================================================
+SECTION C - TECHNOLOGY STACK (FIXED - DO NOT SUBSTITUTE)
+================================================================
+- Language: TypeScript everywhere (client and server).
+- Client: React 18 with Vite, React Router for the four screens, Tailwind CSS for styling, Framer Motion for animation, Lucide React for icons (icons only from Lucide; never emojis as icons; never inline SVG copies of brand logos).
+- Server: Node.js with Express and TypeScript, executed with tsx in development and compiled for production.
+- Validation: Zod schemas shared between client and server for every request body, every LLM response, and every stored record.
+- Storage: a local JSON file store on the server (data/tasks.json) behind a small repository module, so the storage layer can later be swapped for a database without touching business logic. No external database, no paid services.
+- Code execution: the sandbox runner spawns the system python3 interpreter as a child process with a hard timeout, a temporary working directory, no network access assumptions, captured stdout and stderr, and a strict output size cap.
+- LLM access: plain fetch calls to OpenRouter (primary) and Google Gemini AI Studio (fallback). No vendor SDKs.
+- Fonts: Inter for user interface text and JetBrains Mono for code, loaded from Google Fonts.
+- Package manager: npm with a single workspace at the repository root; client and server are separate folders with one root script to run both.
+
+================================================================
+SECTION D - PROJECT STRUCTURE (CREATE EVERY FILE)
+================================================================
+prova/
+  package.json (root scripts: dev, dev:client, dev:server, build, start)
+  README.md
+  .env.example (every variable documented, no real keys)
+  .gitignore (node_modules, dist, .env, data/*.tmp)
+  client/
+    index.html (title "Prova - AI Coding Task Factory", font links, meta description)
+    vite.config.ts (dev proxy /api to the server port)
+    tailwind.config.ts (design tokens from Section I)
+    src/
+      main.tsx, App.tsx (router and layout shell)
+      index.css (Tailwind layers, glass utilities, skeleton shimmer keyframes, scrollbar styling)
+      lib/api.ts (typed fetch wrapper for every endpoint)
+      lib/types.ts (TaskPackage and related types, mirroring server schemas)
+      lib/utils.ts (formatting, similarity display helpers, classnames)
+      components/
+        Sidebar.tsx, Topbar.tsx, StatCard.tsx, PipelineStepper.tsx,
+        StatusBadge.tsx, DifficultyBadge.tsx, TaskTable.tsx, TaskCard.tsx,
+        SkeletonCard.tsx, SkeletonTable.tsx, SkeletonDetail.tsx,
+        EmptyState.tsx, GenerateForm.tsx, PipelineProgress.tsx,
+        CodeBlock.tsx, TestResultsTable.tsx, ValidationReport.tsx,
+        ExportButton.tsx, Toast.tsx
+      pages/
+        Dashboard.tsx, Generate.tsx, TaskDetail.tsx, Library.tsx
+  server/
+    package.json, tsconfig.json
+    src/
+      index.ts (Express app bootstrap, security middleware, route mounting)
+      config.ts (environment parsing with Zod, single source of config)
+      routes/tasks.ts (list, detail, export, stats)
+      routes/generate.ts (generation runs)
+      routes/evaluate.ts (grade a user-submitted solution)
+      pipeline/orchestrator.ts (runs stages 1 to 7, emits progress events)
+      pipeline/problemGenerator.ts, pipeline/solutionGenerator.ts,
+      pipeline/testGenerator.ts, pipeline/naiveGenerator.ts
+      pipeline/validator.ts (sandbox runs, determinism, pass rules)
+      pipeline/qualityGates.ts (anti-triviality, duplicate similarity)
+      llm/adapter.ts (single interface: generateJSON(prompt, schema))
+      llm/openrouter.ts, llm/gemini.ts, llm/prompts.ts (all prompt templates)
+      sandbox/runner.ts (python3 child process execution with timeout)
+      store/repository.ts (JSON file store, atomic writes, seed loading)
+      store/seed.ts (the 12 seed tasks of Section M, fully formed)
+      utils/similarity.ts, utils/logger.ts
+  data/ (created at runtime; seed file written on first boot if absent)
+
+Every file listed must exist and contain complete working code. If a component is listed, it is used by at least one page. No orphan files, no commented-out blocks, no placeholder text anywhere in the UI.
+
+================================================================
+SECTION E - DATA MODEL
+================================================================
+TaskPackage (the single record type of the whole product):
+- id: string, format "prova_" plus a zero-padded sequence number, for example prova_0007
+- title: string
+- topic: one of the eight topics listed in Section B
+- difficulty: "Easy" | "Medium" | "Hard"
+- language: "Python"
+- statement: string (full problem text, plain paragraphs)
+- input_format: string
+- output_format: string
+- constraints: array of strings, 3 to 6 items
+- examples: array of { input: string, output: string }, at least 2
+- reference_solution: string (complete Python program, stdin to stdout)
+- tests: array of TestCase, 8 to 12 items
+  TestCase: { input: string, expected: string, actual: string | null, passed: boolean | null, edge_case: boolean }
+- validation: {
+    solvable: boolean, tests_passed: number, tests_total: number,
+    deterministic: boolean, anti_trivial_passed: boolean,
+    duplicate_score: number (0 to 1, two decimals),
+    status: "Verified" | "Failed" | "Duplicate",
+    failure_reason: string | null, attempts: number, validated_at: ISO string
+  }
+- provenance: { model: string, pipeline_version: "1.0", generated_at: ISO string }
+
+GenerationRun (for live progress): { run_id, requested: number, completed: number, verified: number, failed: number, stage: string, events: array of { at: ISO string, message: string } }. The Generate page polls the run every 1 second and renders the pipeline stepper and event log from this object.
+
+Stats (dashboard): { total_generated, total_verified, pass_rate_percent, average_difficulty, by_topic: counts, by_difficulty: counts, recent: last 8 tasks }.
+
+================================================================
+SECTION F - LLM INTEGRATION
+================================================================
+Configuration via environment variables only: OPENROUTER_API_KEY, GEMINI_API_KEY, LLM_PRIMARY_MODEL (default "qwen/qwen3-coder:free"), LLM_FALLBACK_MODEL (default "gemini-2.0-flash"), PORT (default 8787). If a key is missing, the corresponding provider is skipped silently and the UI still works over stored tasks; generation returns a clear error toast that names the missing key. Keys are read only on the server and never sent to the client.
+
+The adapter exposes one function: generateJSON(systemPrompt, userPrompt, zodSchema). It calls the primary provider first; on HTTP error, timeout (30 seconds), or schema-invalid output, it retries once on the same provider, then falls back to the second provider. Every response is parsed as JSON and validated against the supplied Zod schema before it is returned. Raw model text is never trusted and never stored unvalidated.
+
+Prompt templates (write them in full in llm/prompts.ts; each demands strict JSON output with no markdown fences and no commentary):
+1. PROBLEM_PROMPT: invent one original problem for the given topic and difficulty. Rules: the problem must be solvable in Python within 2 seconds; input and output must be plain text over stdin and stdout; difficulty must be honest (Easy: single loop or basic data structure; Medium: hashing, sorting with custom key, two pointers, or simple recursion; Hard: dynamic programming, graph traversal, or combined techniques); the statement must be self-contained, unambiguous, and include units and edge behaviour; output the schema of Section E fields for statement data only.
+2. SOLUTION_PROMPT: write the reference solution for the given problem. Rules: complete program, reads all of stdin, writes only the answer to stdout, no prompts, no debug prints, no external packages beyond the Python standard library, efficient enough for the stated constraints.
+3. TEST_PROMPT: propose test INPUTS only for the given problem and its constraints: exactly 10 inputs, at least 3 of them edge cases, all valid under the input format, varied in size and shape. Never propose expected outputs.
+4. NAIVE_PROMPT: write a deliberately simplistic solution that a beginner might write: correct on obvious cases but wrong on edge cases or larger inputs (for example brute force with a wrong assumption, ignoring duplicates, or integer handling mistakes). This solution exists only to test the strength of the test suite.
+
+================================================================
+SECTION G - SANDBOX AND VALIDATION ENGINE
+================================================================
+Runner contract: runPython(code, input, timeoutMs = 5000) returns { stdout, stderr, exitCode, timedOut, durationMs }. Implementation rules: write code and input to files inside a fresh temporary directory; spawn python3 with the code file; feed input on stdin; kill the process at the timeout; cap captured output at 64 KB; delete the temporary directory afterwards; never use eval or shell string interpolation of user or model content; pass arguments as an array.
+
+Validation sequence for one candidate task:
+1. Compute expected outputs: run the reference solution on every test input. If any run errors or times out, the candidate fails with reason "reference solution failed on its own tests".
+2. Determinism: run the reference solution a second time on every input; outputs must match exactly, else fail with reason "non-deterministic output".
+3. Fill each TestCase with expected, actual, passed. Solvable means 100% passed.
+4. Repair loop: if not solvable, call the LLM with the problem, the current solution, and the failing cases; replace the solution and repeat from step 1. Maximum 2 repairs; attempts counter increments each cycle.
+5. Anti-triviality: generate the naive solution, run it on all tests; it must fail at least one. If it passes all, reject with reason "tests too weak - naive solution passed".
+6. Duplicate check: tokenise the statement (lowercase, alphanumeric tokens, remove a small English stopword list), build token sets, compute Jaccard similarity against every Verified task in the store; record the maximum score; reject at 0.85 or higher with status Duplicate.
+7. Persist the final package (Verified or with its failure record) through the repository; failures remain visible in the Library under the Failed filter so judges can see the gate actually rejects work.
+
+Concurrency: generation runs process tasks sequentially to respect free-tier rate limits; the run object reports progress after each candidate.
+
+================================================================
+SECTION H - HTTP API (ALL ROUTES REAL AND TESTED)
+================================================================
+Base path /api. All responses are JSON. All request bodies are validated with Zod; invalid input returns HTTP 400 with a readable error object { error: string }. Unknown task id returns 404 { error: "Task not found" }.
+
+- POST /api/generate - body { topic, difficulty, language: "Python", count } - creates a GenerationRun, starts the orchestrator asynchronously, returns { run_id } with HTTP 202.
+- GET /api/generate/:runId - returns the GenerationRun object for polling.
+- GET /api/tasks - query params topic, difficulty, status, search, limit, offset - returns { items: TaskPackage[], total: number } sorted newest first. List items may omit reference_solution for payload size; detail returns everything.
+- GET /api/tasks/:id - returns the full TaskPackage.
+- GET /api/tasks/:id/export - returns the TaskPackage as a downloadable JSON file (Content-Disposition attachment, filename prova-task-<id>.json).
+- GET /api/export/library - downloads all Verified tasks as one JSON array file.
+- GET /api/stats - returns the Stats object of Section E.
+- POST /api/evaluate - body { task_id, solution_code } - runs the submitted code against the stored tests of that task in the sandbox and returns { passed, total, results: per-test input, expected, actual, passed, durationMs total }. This powers the "evaluate a solution" panel on the Task Detail page and demonstrates what the factory is for.
+
+
+================================================================
+SECTION I - DESIGN SYSTEM (MANDATORY - NO AI SLOP)
+================================================================
+Visual identity: a calm, professional SaaS product in the class of Stripe and Linear. Glassmorphism done with restraint; flat solid colours only. Strictly forbidden: gradients of any kind, glows, neon, 3D illustration, cartoon or robot imagery, stock-photo heroes, purple-blue "AI" colour washes, emoji in the interface, and decorative blobs. If an element does not carry information, it does not ship.
+
+Colour tokens (Tailwind config): primary deep indigo #3B3BBF (buttons, active states, logo), primary-hover #3232A3, ink #17171C (headings), body #44454E (text), muted #8A8B96 (secondary text), line #E6E6EE (borders), surface #FFFFFF, canvas #F6F6F9 (app background), success #1F9D66, warning #D9930D, danger #D64545, info #2F6FED. Difficulty colours: Easy = success, Medium = warning, Hard = danger. Status colours: Verified = success, Failed = danger, Duplicate = warning, Generating = info.
+
+Glass treatment: cards and the sidebar use a white surface at 82% opacity with backdrop-blur of 14px, a 1px border in the line colour, border-radius 16px for cards and 12px for controls, and one soft shadow only: 0 8px 30px rgba(23, 23, 28, 0.06). The topbar is the same glass pinned sticky. The app background is the flat canvas colour with a very subtle radial dot pattern in the line colour at 4% opacity - a pattern, not a gradient.
+
+Typography: Inter, with tight tracking on headings. Scale: page title 24px semibold, section title 16px semibold, body 14px regular, small 12.5px, micro labels 11px uppercase tracking wide in muted colour. Code and data values in JetBrains Mono 13px. Numbers in stat cards 28px semibold ink.
+
+Layout: left sidebar 248px (collapses to icons under 1024px, hidden under 768px with a top menu button), content max width 1200px with 28px padding, 20px gaps between cards. Every page follows the same rhythm: page title row, content cards, no surprises.
+
+Logo usage: the Prova mark is the characters of code brackets with a check formed by negative space, drawn as a simple Lucide-style composition using the Code and Check icons inside a rounded indigo square in the sidebar header, next to the wordmark "Prova" in 17px semibold ink, with the caption "AI Coding Task Factory" in micro label style beneath it.
+
+================================================================
+SECTION J - SCREENS AND COMPONENTS
+================================================================
+App shell: Sidebar (logo block, nav items Dashboard, Generate Task, Task Library with Lucide icons LayoutDashboard, Sparkles, LibraryBig; a small footer card in the sidebar showing factory status: total verified count), Topbar (page-agnostic search input that jumps to Library with the query applied, and a primary button "Generate Task" routing to the Generate page).
+
+DASHBOARD page: (1) a row of four StatCards: Total Tasks Generated (icon Factory), Verified Tasks (icon BadgeCheck), Validation Pass Rate with a percent value (icon Gauge), Average Difficulty (icon Signal). (2) A Pipeline card showing the five visible stages as a horizontal stepper with icons: FileText Problem, Code2 Solution, ListChecks Tests, ShieldCheck Validation, CopyCheck Duplicates - each with a one-line description of what the stage does; this card explains the product to a first-time judge. (3) A Recent Tasks card with a TaskTable of the last 8 tasks: columns Title, Topic, Difficulty badge, Tests passed as "10/10", Duplicate score, Status badge, and a chevron; clicking a row opens Task Detail. (4) A small "How Prova verifies" card with three check rows: executed in a sandbox, expected outputs computed by running code, naive solutions must fail.
+
+GENERATE page: left column a GenerateForm card: topic select (native styled select with all eight topics), difficulty segmented control (three buttons Easy, Medium, Hard), language fixed to Python shown as a disabled select, count slider 1 to 20 with the numeric value displayed, and a full-width primary button "Generate Tasks" with the Sparkles icon. Right column a PipelineProgress card: while a run is active it shows the run progress bar (completed of requested), the current stage highlighted in the stepper, counters for verified and failed so far, and a scrolling event log in mono text (for example "prova_0013 - validation passed 10/10 tests"). When idle it shows an EmptyState explaining what will happen. On completion it shows a summary and a button "View in Library". All form validation is inline; the button disables while a run is active.
+
+TASK DETAIL page: header with back link, title, topic tag, DifficultyBadge, StatusBadge, and an ExportButton. A ValidationReport strip card with four checks, each with a Lucide icon and Pass or Fail state: Solvable (tests passed x of y), Deterministic (outputs stable across two runs), Anti-Trivial (naive solution failed as required), Duplicate Check (score value, Clean when below 0.85). Body in two columns on desktop: left, the statement card with statement paragraphs, input format, output format, constraints as a list, and examples in paired mono blocks; right, tabs for "Reference Solution" (CodeBlock with line numbers and a copy button) and "Test Cases" (TestResultsTable with Input, Expected, Actual, and a Pass or Fail badge per row; edge cases carry a small "edge" tag). Below, an "Evaluate a solution" card: a mono textarea for pasting any Python solution, a "Run Evaluation" button, and results rendered as a summary line plus the per-test table; this is where a judge pastes a wrong solution and watches it fail.
+
+LIBRARY page: a filter bar card with search input, topic select, difficulty select, status select (All, Verified, Failed, Duplicate), result count text, and an "Export Library (JSON)" button. Below, a responsive grid of TaskCards (title, topic, difficulty badge, tests passed, duplicate score, status badge, validated date). Clicking a card opens Task Detail. An EmptyState with a "Generate your first task" button appears when filters return nothing.
+
+Shared components must be genuinely shared: badges, tables, skeletons, and empty states are single components reused across pages, styled identically everywhere.
+
+================================================================
+SECTION K - ANIMATION AND LOADING STATES (MINIMAL, PROFESSIONAL)
+================================================================
+Motion philosophy: animation explains state changes and nothing else. Everything is light, short, and calm; the product must feel fast and expensive, never playful.
+
+- Page transitions: content fades and rises 6px over 180ms ease-out on route change (Framer Motion), no sliding panels, no bouncing.
+- Cards and list items: on first mount, a gentle stagger of 30ms per item, fade plus 4px rise, 160ms. Hover on cards and rows: border colour deepens and shadow strengthens slightly over 120ms; no scaling, no lifting beyond 1px.
+- Buttons: background colour transition 120ms; active state presses 1px. The Generate button shows an inline Lucide Loader2 spin while a run is starting.
+- Pipeline stepper: the active stage icon pulses softly (opacity 1 to 0.55, 1.2s ease-in-out infinite) and completed stages fill with the success colour and a Check icon, animated with a 200ms colour transition. The run progress bar animates width with 300ms ease.
+- Skeleton loading (item-based, in the style of YouTube placeholders - flat, light, and quiet): every data surface has a matching skeleton built from the same layout as the real content. Skeleton blocks are flat #ECECF1 rectangles with the real border radius, animated with a soft shimmer sweep (a translating white band at 18% opacity, 1.4s linear infinite) defined as one CSS keyframe utility used by all skeletons. Required skeletons: SkeletonCard for stat cards (label line, value block), SkeletonTable with 6 rows matching TaskTable columns, SkeletonDetail for the Task Detail page (title line, badge chips, two-column blocks, code block area), and a grid skeleton for the Library. Skeletons appear on first load and on filter changes longer than 250ms; content swaps in with the standard fade. Never use spinners as the primary loading indicator for content areas.
+- Toasts: slide in from the bottom right, 200ms, auto-dismiss in 4 seconds, flat surface with a coloured left border by type.
+- Accessibility: honour prefers-reduced-motion by disabling shimmer, pulse, and transitions through a single media query in index.css.
+- Performance: animations use transform and opacity only; no layout-thrashing properties; the shimmer is disabled on viewports under 480px to save battery.
+
+
+================================================================
+SECTION L - SECURITY (STRONG BY DEFAULT)
+================================================================
+- API keys exist only in server environment variables, are never logged, never returned in any response, and never reach the client bundle. The .env file is git-ignored; .env.example documents names only.
+- Every request body and query is validated with Zod on the server; unknown fields are stripped; oversized bodies are rejected (JSON body limit 256 KB; solution code in /api/evaluate limited to 50 KB).
+- Code execution is the highest-risk surface and is treated accordingly: python3 is spawned without a shell, with an arguments array; code and input travel as files, never as shell strings; a hard 5 second timeout kills the process group; stdout and stderr are capped at 64 KB; each run uses a fresh temporary directory that is deleted afterwards; environment passed to the child is minimal (PATH and LANG only); the runner refuses code larger than 50 KB. Document in the README that a production deployment would add container isolation, and implement every control listed here for this build.
+- HTTP hardening: helmet-style security headers set in one middleware (X-Content-Type-Options nosniff, X-Frame-Options DENY, Referrer-Policy no-referrer), CORS restricted to the local client origin in development and same-origin in production, and a simple in-memory rate limit of 60 requests per minute per IP on /api, with a stricter 10 per minute on /api/generate and /api/evaluate.
+- Errors never leak stack traces or file paths to the client; the server logs details, the client receives the standard error object.
+- Frontend safety: all task content is rendered as text through React escaping; code is displayed in pre elements, never injected as HTML; the copy-to-clipboard button uses the Clipboard API with a fallback.
+- Data integrity: repository writes are atomic (write to a temp file, then rename); concurrent generation runs share one write lock in the repository module.
+
+================================================================
+SECTION M - SEED LIBRARY (SHIP WITH 12 VERIFIED TASKS)
+================================================================
+On first boot, if the store is empty, load 12 complete, hand-authored Task Packages through the same repository, each with a real reference solution and 10 tests whose expected and actual outputs agree (compute them by actually running the solutions while authoring the seed file; do not invent numbers). Topics and difficulties: (1) Arrays Easy - sum of elements above a threshold; (2) Arrays Medium - second largest distinct element; (3) Strings Easy - count vowels and consonants; (4) Strings Medium - first non-repeating character; (5) Hashing Medium - two-sum indices; (6) Sorting Medium - sort words by length then alphabetically; (7) Recursion Easy - factorial with large-input guard; (8) Recursion Medium - generate all subsets count and list; (9) Dynamic Programming Hard - longest increasing subsequence length; (10) Dynamic Programming Medium - coin change minimum coins; (11) Graphs Medium - number of connected components; (12) Math Easy - check prime and list divisors. Each seed validation object shows solvable true, deterministic true, anti_trivial_passed true, a duplicate_score below 0.30, status Verified, attempts 1, and provenance model "seed-library". The seed library guarantees the dashboard, library, and detail pages are fully populated for any demo, even with no API key configured.
+
+================================================================
+SECTION N - BUILD PHASES (FOLLOW THIS ORDER)
+================================================================
+Phase 1 - Skeleton and shell: root workspace, client and server scaffolding, Tailwind tokens, design system CSS, App shell with Sidebar and Topbar, routing with all four pages present, and the skeleton components. Verify: the dev servers run and all routes render the shell.
+Phase 2 - Store and read APIs: types and Zod schemas, repository with atomic writes, seed loading, and GET endpoints for tasks, detail, stats, and exports. Verify: the Dashboard and Library render real seed data with skeletons on load.
+Phase 3 - Sandbox and validation: the python runner, determinism logic, similarity utility, and unit-style self checks run from a script that executes two known solutions (one correct, one wrong) and prints the expected verdicts. Verify: the self check passes.
+Phase 4 - LLM pipeline: config, adapter with failover, the four prompt templates, generators, quality gates, orchestrator with run polling, and POST /api/generate. Verify: with a key present, one live task is generated and Verified end to end; without a key, the error path is clean and the app stays usable.
+Phase 5 - Generate and Detail completion: GenerateForm, PipelineProgress with event log, Task Detail with tabs, test tables, validation report, and the Evaluate panel wired to /api/evaluate. Verify: pasting the naive-style wrong solution for a seed task returns failing tests.
+Phase 6 - Polish and docs: animation pass per Section K, empty states, toasts, error boundaries per page, README with setup, architecture, pipeline explanation, security notes, and demo script. Final verify: a full clean-room run from the README alone.
+
+================================================================
+SECTION O - ACCEPTANCE CRITERIA (ALL MUST BE TRUE)
+================================================================
+1. From a clean clone, the README commands install and run the full product with no manual fixes.
+2. The Dashboard shows real statistics computed from the store, and all 12 seed tasks appear in the Library.
+3. Generating one new task with a valid API key produces a Verified TaskPackage whose reference solution demonstrably passes its tests when re-run through /api/evaluate.
+4. A deliberately wrong solution submitted to /api/evaluate fails with a per-test breakdown.
+5. A near-copy of an existing task statement is rejected by the duplicate gate when the pipeline is exercised with a repeated problem.
+6. Every list and detail surface shows its skeleton while loading; no content area uses a bare spinner.
+7. The UI contains no gradients, no glows, no emojis, and no placeholder text; all icons are Lucide.
+8. No API key appears in the client bundle, in any API response, or in git history.
+9. All API routes return the documented shapes and error objects.
+10. The demo path - open app, generate a task, open its report, export it - completes in under three minutes.
+
+================================================================
+SECTION P - RULES FOR YOU, THE BUILD AGENT
+================================================================
+- Write complete code in every file. Never write "rest of code here", never truncate a function, never leave a button without a handler.
+- Do not ask questions. Where a small choice is unspecified, choose the option that best matches this document and proceed.
+- Keep the design rules of Section I absolutely: flat colours, glass cards, no gradients, no glow, no emoji icons, Lucide icons only, and no em dashes in user interface copy (use plain hyphens).
+- Prefer small, typed, single-purpose modules over large files.
+- After each phase, actually run the app or the relevant script, read the errors, and fix them before moving on.
+- When finished, print a short completion report: what was built, how to run it, which acceptance criteria you verified, and anything that still needs an API key from the user.
+
+BEGIN BUILDING NOW, STARTING AT PHASE 1.

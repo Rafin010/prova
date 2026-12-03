@@ -1,0 +1,1382 @@
+[
+  {
+    "id": "prova_0001",
+    "title": "Sum Above Threshold",
+    "topic": "Arrays",
+    "difficulty": "Easy",
+    "language": "Python",
+    "statement": "You are given an array of integers and a threshold value. Compute the sum of all elements that are strictly greater than the threshold.\n\nIf no element exceeds the threshold, the answer is 0.",
+    "input_format": "Line 1: integer n (array length). Line 2: n space-separated integers. Line 3: the threshold t.",
+    "output_format": "A single integer: the sum of elements greater than t.",
+    "constraints": [
+      "1 <= n <= 100000",
+      "-10^9 <= each element <= 10^9",
+      "-10^9 <= t <= 10^9"
+    ],
+    "examples": [
+      {
+        "input": "5\n3 7 1 9 4\n5",
+        "output": "16"
+      },
+      {
+        "input": "3\n2 2 2\n10",
+        "output": "0"
+      }
+    ],
+    "reference_solution": "import sys\n\ndef main():\n    data = sys.stdin.read().split()\n    n = int(data[0])\n    arr = list(map(int, data[1:1 + n]))\n    t = int(data[1 + n])\n    total = 0\n    for x in arr:\n        if x > t:\n            total += x\n    print(total)\n\nmain()\n",
+    "tests": [
+      {
+        "input": "5\n3 7 1 9 4\n5",
+        "expected": "16",
+        "actual": "16",
+        "passed": true,
+        "edge_case": false
+      },
+      {
+        "input": "3\n2 2 2\n10",
+        "expected": "0",
+        "actual": "0",
+        "passed": true,
+        "edge_case": true
+      },
+      {
+        "input": "1\n5\n4",
+        "expected": "5",
+        "actual": "5",
+        "passed": true,
+        "edge_case": true
+      },
+      {
+        "input": "4\n-5 -3 -1 -2\n-10",
+        "expected": "-11",
+        "actual": "-11",
+        "passed": true,
+        "edge_case": true
+      },
+      {
+        "input": "6\n10 20 30 40 50 60\n35",
+        "expected": "150",
+        "actual": "150",
+        "passed": true,
+        "edge_case": false
+      },
+      {
+        "input": "7\n1 2 3 4 5 6 7\n0",
+        "expected": "28",
+        "actual": "28",
+        "passed": true,
+        "edge_case": false
+      },
+      {
+        "input": "5\n100 200 300 400 500\n250",
+        "expected": "1200",
+        "actual": "1200",
+        "passed": true,
+        "edge_case": false
+      },
+      {
+        "input": "4\n5 5 5 5\n5",
+        "expected": "0",
+        "actual": "0",
+        "passed": true,
+        "edge_case": true
+      },
+      {
+        "input": "8\n3 -2 8 1 -9 4 7 0\n2",
+        "expected": "22",
+        "actual": "22",
+        "passed": true,
+        "edge_case": false
+      },
+      {
+        "input": "2\n-1000000000 1000000000\n0",
+        "expected": "1000000000",
+        "actual": "1000000000",
+        "passed": true,
+        "edge_case": false
+      }
+    ],
+    "validation": {
+      "solvable": true,
+      "tests_passed": 10,
+      "tests_total": 10,
+      "deterministic": true,
+      "anti_trivial_passed": true,
+      "duplicate_score": 0,
+      "status": "Verified",
+      "failure_reason": null,
+      "attempts": 1,
+      "validated_at": "2026-12-03T20:16:34.593Z"
+    },
+    "provenance": {
+      "model": "seed-library",
+      "pipeline_version": "1.0",
+      "generated_at": "2026-12-03T20:16:34.593Z"
+    }
+  },
+  {
+    "id": "prova_0002",
+    "title": "Second Largest Distinct",
+    "topic": "Arrays",
+    "difficulty": "Medium",
+    "language": "Python",
+    "statement": "Given an array of integers, find the second largest value among the distinct elements. Duplicates count only once.\n\nIf the array contains fewer than two distinct values, print -1.",
+    "input_format": "Line 1: integer n. Line 2: n space-separated integers.",
+    "output_format": "A single integer: the second largest distinct value, or -1 if it does not exist.",
+    "constraints": [
+      "2 <= n <= 100000",
+      "-10^9 <= each element <= 10^9",
+      "The answer may be negative"
+    ],
+    "examples": [
+      {
+        "input": "5\n12 35 1 35 23",
+        "output": "23"
+      },
+      {
+        "input": "4\n7 7 7 7",
+        "output": "-1"
+      }
+    ],
+    "reference_solution": "import sys\n\ndef main():\n    data = sys.stdin.read().split()\n    n = int(data[0])\n    arr = set(map(int, data[1:1 + n]))\n    if len(arr) < 2:\n        print(-1)\n        return\n    largest = max(arr)\n    arr.discard(largest)\n    print(max(arr))\n\nmain()\n",
+    "tests": [
+      {
+        "input": "5\n12 35 1 35 23",
+        "expected": "23",
+        "actual": "23",
+        "passed": true,
+        "edge_case": false
+      },
+      {
+        "input": "4\n7 7 7 7",
+        "expected": "-1",
+        "actual": "-1",
+        "passed": true,
+        "edge_case": true
+      },
+      {
+        "input": "2\n5 5",
+        "expected": "-1",
+        "actual": "-1",
+        "passed": true,
+        "edge_case": true
+      },
+      {
+        "input": "3\n-5 -10 -1",
+        "expected": "-5",
+        "actual": "-5",
+        "passed": true,
+        "edge_case": true
+      },
+      {
+        "input": "6\n9 8 7 6 5 4",
+        "expected": "8",
+        "actual": "8",
+        "passed": true,
+        "edge_case": false
+      },
+      {
+        "input": "5\n1 1 2 2 3",
+        "expected": "2",
+        "actual": "2",
+        "passed": true,
+        "edge_case": false
+      },
+      {
+        "input": "4\n100 200 150 300",
+        "expected": "200",
+        "actual": "200",
+        "passed": true,
+        "edge_case": false
+      },
+      {
+        "input": "7\n0 -1 0 -1 0 -1 5",
+        "expected": "0",
+        "actual": "0",
+        "passed": true,
+        "edge_case": false
+      },
+      {
+        "input": "3\n2147483647 2147483646 10",
+        "expected": "2147483646",
+        "actual": "2147483646",
+        "passed": true,
+        "edge_case": false
+      },
+      {
+        "input": "2\n-2147483648 -2147483647",
+        "expected": "-2147483648",
+        "actual": "-2147483648",
+        "passed": true,
+        "edge_case": false
+      }
+    ],
+    "validation": {
+      "solvable": true,
+      "tests_passed": 10,
+      "tests_total": 10,
+      "deterministic": true,
+      "anti_trivial_passed": true,
+      "duplicate_score": 0,
+      "status": "Verified",
+      "failure_reason": null,
+      "attempts": 1,
+      "validated_at": "2026-12-03T20:16:35.153Z"
+    },
+    "provenance": {
+      "model": "seed-library",
+      "pipeline_version": "1.0",
+      "generated_at": "2026-12-03T20:16:35.153Z"
+    }
+  },
+  {
+    "id": "prova_0003",
+    "title": "Vowel and Consonant Counter",
+    "topic": "Strings",
+    "difficulty": "Easy",
+    "language": "Python",
+    "statement": "Given a single word consisting of lowercase English letters, count the number of vowels (a, e, i, o, u) and the number of consonants.\n\nPrint the two counts separated by a single space, vowels first.",
+    "input_format": "One line containing a single lowercase word.",
+    "output_format": "Two integers separated by a space: vowel count then consonant count.",
+    "constraints": [
+      "1 <= word length <= 100000",
+      "The word contains only lowercase letters a-z",
+      "y is treated as a consonant"
+    ],
+    "examples": [
+      {
+        "input": "hello",
+        "output": "2 3"
+      },
+      {
+        "input": "aeiou",
+        "output": "5 0"
+      }
+    ],
+    "reference_solution": "import sys\n\ndef main():\n    word = sys.stdin.readline().strip()\n    vowels = set(\"aeiou\")\n    v = 0\n    c = 0\n    for ch in word:\n        if ch in vowels:\n            v += 1\n        else:\n            c += 1\n    print(v, c)\n\nmain()\n",
+    "tests": [
+      {
+        "input": "hello",
+        "expected": "2 3",
+        "actual": "2 3",
+        "passed": true,
+        "edge_case": false
+      },
+      {
+        "input": "aeiou",
+        "expected": "5 0",
+        "actual": "5 0",
+        "passed": true,
+        "edge_case": true
+      },
+      {
+        "input": "a",
+        "expected": "1 0",
+        "actual": "1 0",
+        "passed": true,
+        "edge_case": true
+      },
+      {
+        "input": "bcdfg",
+        "expected": "0 5",
+        "actual": "0 5",
+        "passed": true,
+        "edge_case": true
+      },
+      {
+        "input": "rhythm",
+        "expected": "0 6",
+        "actual": "0 6",
+        "passed": true,
+        "edge_case": false
+      },
+      {
+        "input": "queueing",
+        "expected": "5 3",
+        "actual": "5 3",
+        "passed": true,
+        "edge_case": false
+      },
+      {
+        "input": "strengths",
+        "expected": "1 8",
+        "actual": "1 8",
+        "passed": true,
+        "edge_case": false
+      },
+      {
+        "input": "zzzzzzzzzz",
+        "expected": "0 10",
+        "actual": "0 10",
+        "passed": true,
+        "edge_case": true
+      },
+      {
+        "input": "programming",
+        "expected": "3 8",
+        "actual": "3 8",
+        "passed": true,
+        "edge_case": false
+      },
+      {
+        "input": "y",
+        "expected": "0 1",
+        "actual": "0 1",
+        "passed": true,
+        "edge_case": false
+      }
+    ],
+    "validation": {
+      "solvable": true,
+      "tests_passed": 10,
+      "tests_total": 10,
+      "deterministic": true,
+      "anti_trivial_passed": true,
+      "duplicate_score": 0,
+      "status": "Verified",
+      "failure_reason": null,
+      "attempts": 1,
+      "validated_at": "2026-12-03T20:16:35.700Z"
+    },
+    "provenance": {
+      "model": "seed-library",
+      "pipeline_version": "1.0",
+      "generated_at": "2026-12-03T20:16:35.700Z"
+    }
+  },
+  {
+    "id": "prova_0004",
+    "title": "First Non-Repeating Character",
+    "topic": "Strings",
+    "difficulty": "Medium",
+    "language": "Python",
+    "statement": "Given a string, find the first character that occurs exactly once. Scan from left to right and return the earliest such character.\n\nIf every character repeats or the string is empty, print -1.",
+    "input_format": "One line containing a string of lowercase letters (may be empty line for empty string case represented as a single space-separated token 'EMPTY').",
+    "output_format": "A single character, or -1 if no non-repeating character exists.",
+    "constraints": [
+      "0 <= string length <= 100000",
+      "Characters are lowercase a-z",
+      "Return the leftmost qualifying character"
+    ],
+    "examples": [
+      {
+        "input": "swiss",
+        "output": "w"
+      },
+      {
+        "input": "aabbcc",
+        "output": "-1"
+      }
+    ],
+    "reference_solution": "import sys\nfrom collections import Counter\n\ndef main():\n    s = sys.stdin.readline().strip()\n    if s == \"EMPTY\":\n        s = \"\"\n    counts = Counter(s)\n    for ch in s:\n        if counts[ch] == 1:\n            print(ch)\n            return\n    print(-1)\n\nmain()\n",
+    "tests": [
+      {
+        "input": "swiss",
+        "expected": "w",
+        "actual": "w",
+        "passed": true,
+        "edge_case": false
+      },
+      {
+        "input": "aabbcc",
+        "expected": "-1",
+        "actual": "-1",
+        "passed": true,
+        "edge_case": true
+      },
+      {
+        "input": "EMPTY",
+        "expected": "-1",
+        "actual": "-1",
+        "passed": true,
+        "edge_case": true
+      },
+      {
+        "input": "a",
+        "expected": "a",
+        "actual": "a",
+        "passed": true,
+        "edge_case": true
+      },
+      {
+        "input": "leetcode",
+        "expected": "l",
+        "actual": "l",
+        "passed": true,
+        "edge_case": false
+      },
+      {
+        "input": "loveleetcode",
+        "expected": "v",
+        "actual": "v",
+        "passed": true,
+        "edge_case": false
+      },
+      {
+        "input": "aab",
+        "expected": "b",
+        "actual": "b",
+        "passed": true,
+        "edge_case": false
+      },
+      {
+        "input": "zxywvutsrqponmlkjihgfedcba",
+        "expected": "z",
+        "actual": "z",
+        "passed": true,
+        "edge_case": false
+      },
+      {
+        "input": "mississippi",
+        "expected": "m",
+        "actual": "m",
+        "passed": true,
+        "edge_case": false
+      },
+      {
+        "input": "abacabad",
+        "expected": "c",
+        "actual": "c",
+        "passed": true,
+        "edge_case": false
+      }
+    ],
+    "validation": {
+      "solvable": true,
+      "tests_passed": 10,
+      "tests_total": 10,
+      "deterministic": true,
+      "anti_trivial_passed": true,
+      "duplicate_score": 0,
+      "status": "Verified",
+      "failure_reason": null,
+      "attempts": 1,
+      "validated_at": "2026-12-03T20:16:36.274Z"
+    },
+    "provenance": {
+      "model": "seed-library",
+      "pipeline_version": "1.0",
+      "generated_at": "2026-12-03T20:16:36.274Z"
+    }
+  },
+  {
+    "id": "prova_0005",
+    "title": "Two Sum Indices",
+    "topic": "Hashing",
+    "difficulty": "Medium",
+    "language": "Python",
+    "statement": "Given an array of integers and a target value, find two distinct indices i and j (i < j) such that arr[i] + arr[j] equals the target.\n\nPrint the two indices separated by a space, smallest index first. If no such pair exists, print -1 -1. Using the same element twice is not allowed.",
+    "input_format": "Line 1: integer n. Line 2: n space-separated integers. Line 3: target t.",
+    "output_format": "Two integers separated by a space: the indices i and j, or '-1 -1'.",
+    "constraints": [
+      "2 <= n <= 100000",
+      "-10^9 <= each element and t <= 10^9",
+      "An O(n) hash-map solution is expected"
+    ],
+    "examples": [
+      {
+        "input": "4\n2 7 11 15\n9",
+        "output": "0 1"
+      },
+      {
+        "input": "3\n3 3 3\n6",
+        "output": "0 1"
+      }
+    ],
+    "reference_solution": "import sys\n\ndef main():\n    data = sys.stdin.read().split()\n    n = int(data[0])\n    arr = list(map(int, data[1:1 + n]))\n    t = int(data[1 + n])\n    seen = {}\n    for i, x in enumerate(arr):\n        need = t - x\n        if need in seen:\n            print(seen[need], i)\n            return\n        if x not in seen:\n            seen[x] = i\n    print(\"-1 -1\")\n\nmain()\n",
+    "tests": [
+      {
+        "input": "4\n2 7 11 15\n9",
+        "expected": "0 1",
+        "actual": "0 1",
+        "passed": true,
+        "edge_case": false
+      },
+      {
+        "input": "3\n3 3 3\n6",
+        "expected": "0 1",
+        "actual": "0 1",
+        "passed": true,
+        "edge_case": false
+      },
+      {
+        "input": "2\n1 2\n5",
+        "expected": "-1 -1",
+        "actual": "-1 -1",
+        "passed": true,
+        "edge_case": true
+      },
+      {
+        "input": "5\n-1 -2 -3 -4 -5\n-8",
+        "expected": "2 4",
+        "actual": "2 4",
+        "passed": true,
+        "edge_case": true
+      },
+      {
+        "input": "4\n0 4 3 0\n0",
+        "expected": "0 3",
+        "actual": "0 3",
+        "passed": true,
+        "edge_case": true
+      },
+      {
+        "input": "6\n3 2 4 6 1 8\n10",
+        "expected": "2 3",
+        "actual": "2 3",
+        "passed": true,
+        "edge_case": false
+      },
+      {
+        "input": "5\n1 5 3 7 9\n12",
+        "expected": "1 3",
+        "actual": "1 3",
+        "passed": true,
+        "edge_case": false
+      },
+      {
+        "input": "2\n1000000000 -1000000000\n0",
+        "expected": "0 1",
+        "actual": "0 1",
+        "passed": true,
+        "edge_case": false
+      },
+      {
+        "input": "7\n5 1 8 3 9 2 7\n15",
+        "expected": "2 6",
+        "actual": "2 6",
+        "passed": true,
+        "edge_case": false
+      },
+      {
+        "input": "3\n-0 0 5\n5",
+        "expected": "0 2",
+        "actual": "0 2",
+        "passed": true,
+        "edge_case": true
+      }
+    ],
+    "validation": {
+      "solvable": true,
+      "tests_passed": 10,
+      "tests_total": 10,
+      "deterministic": true,
+      "anti_trivial_passed": true,
+      "duplicate_score": 0,
+      "status": "Verified",
+      "failure_reason": null,
+      "attempts": 1,
+      "validated_at": "2026-12-03T20:16:36.812Z"
+    },
+    "provenance": {
+      "model": "seed-library",
+      "pipeline_version": "1.0",
+      "generated_at": "2026-12-03T20:16:36.812Z"
+    }
+  },
+  {
+    "id": "prova_0006",
+    "title": "Sort Words by Length Then Alphabetically",
+    "topic": "Sorting",
+    "difficulty": "Medium",
+    "language": "Python",
+    "statement": "Given a list of words, sort them first by length (shortest first) and, for equal lengths, alphabetically in ascending order.\n\nPrint each sorted word on its own line.",
+    "input_format": "Line 1: integer n. Next n lines: one word per line (lowercase letters only).",
+    "output_format": "n lines, each containing one sorted word.",
+    "constraints": [
+      "1 <= n <= 10000",
+      "1 <= word length <= 50",
+      "Words may repeat; keep all occurrences"
+    ],
+    "examples": [
+      {
+        "input": "4\npear\nfig\napple\nkiwi",
+        "output": "fig\nkiwi\npear\napple"
+      },
+      {
+        "input": "3\ncat\nant\nbat",
+        "output": "ant\nbat\ncat"
+      }
+    ],
+    "reference_solution": "import sys\n\ndef main():\n    data = sys.stdin.read().split(\"\\n\")\n    n = int(data[0])\n    words = [data[i + 1].strip() for i in range(n)]\n    words.sort(key=lambda w: (len(w), w))\n    for w in words:\n        print(w)\n\nmain()\n",
+    "tests": [
+      {
+        "input": "4\npear\nfig\napple\nkiwi",
+        "expected": "fig\nkiwi\npear\napple",
+        "actual": "fig\nkiwi\npear\napple",
+        "passed": true,
+        "edge_case": false
+      },
+      {
+        "input": "3\ncat\nant\nbat",
+        "expected": "ant\nbat\ncat",
+        "actual": "ant\nbat\ncat",
+        "passed": true,
+        "edge_case": false
+      },
+      {
+        "input": "1\nsolo",
+        "expected": "solo",
+        "actual": "solo",
+        "passed": true,
+        "edge_case": true
+      },
+      {
+        "input": "5\naa\nb\nccc\ndd\ne",
+        "expected": "b\ne\naa\ndd\nccc",
+        "actual": "b\ne\naa\ndd\nccc",
+        "passed": true,
+        "edge_case": false
+      },
+      {
+        "input": "4\nzebra\nyak\nox\nemu",
+        "expected": "ox\nemu\nyak\nzebra",
+        "actual": "ox\nemu\nyak\nzebra",
+        "passed": true,
+        "edge_case": false
+      },
+      {
+        "input": "6\nbanana\nband\nbandana\nban\ncan\ncap",
+        "expected": "ban\ncan\ncap\nband\nbanana\nbandana",
+        "actual": "ban\ncan\ncap\nband\nbanana\nbandana",
+        "passed": true,
+        "edge_case": false
+      },
+      {
+        "input": "2\nqq\naa",
+        "expected": "aa\nqq",
+        "actual": "aa\nqq",
+        "passed": true,
+        "edge_case": false
+      },
+      {
+        "input": "5\nm\nmm\nmmm\nmmmm\nmmmmm",
+        "expected": "m\nmm\nmmm\nmmmm\nmmmmm",
+        "actual": "m\nmm\nmmm\nmmmm\nmmmmm",
+        "passed": true,
+        "edge_case": true
+      },
+      {
+        "input": "4\nDog\ndog\nDOG\ndOg",
+        "expected": "DOG\nDog\ndOg\ndog",
+        "actual": "DOG\nDog\ndOg\ndog",
+        "passed": true,
+        "edge_case": false
+      },
+      {
+        "input": "3\nxylophone\nbee\nantidisestablishmentarianism",
+        "expected": "bee\nxylophone\nantidisestablishmentarianism",
+        "actual": "bee\nxylophone\nantidisestablishmentarianism",
+        "passed": true,
+        "edge_case": false
+      }
+    ],
+    "validation": {
+      "solvable": true,
+      "tests_passed": 10,
+      "tests_total": 10,
+      "deterministic": true,
+      "anti_trivial_passed": true,
+      "duplicate_score": 0,
+      "status": "Verified",
+      "failure_reason": null,
+      "attempts": 1,
+      "validated_at": "2026-12-03T20:16:37.351Z"
+    },
+    "provenance": {
+      "model": "seed-library",
+      "pipeline_version": "1.0",
+      "generated_at": "2026-12-03T20:16:37.351Z"
+    }
+  },
+  {
+    "id": "prova_0007",
+    "title": "Factorial With Guard",
+    "topic": "Recursion",
+    "difficulty": "Easy",
+    "language": "Python",
+    "statement": "Compute the factorial of n using recursion. To keep computation bounded, if n is larger than 20, do not compute the full factorial; instead print the string 'TOO LARGE'.\n\nOtherwise print n! as a single integer.",
+    "input_format": "A single integer n.",
+    "output_format": "n! as an integer, or the text TOO LARGE when n > 20.",
+    "constraints": [
+      "0 <= n <= 100",
+      "Use recursion for the factorial computation",
+      "n! for n = 20 fits in a 64-bit integer"
+    ],
+    "examples": [
+      {
+        "input": "5",
+        "output": "120"
+      },
+      {
+        "input": "21",
+        "output": "TOO LARGE"
+      }
+    ],
+    "reference_solution": "import sys\nsys.setrecursionlimit(10000)\n\ndef fact(n):\n    if n <= 1:\n        return 1\n    return n * fact(n - 1)\n\ndef main():\n    n = int(sys.stdin.readline().strip())\n    if n > 20:\n        print(\"TOO LARGE\")\n    else:\n        print(fact(n))\n\nmain()\n",
+    "tests": [
+      {
+        "input": "0",
+        "expected": "1",
+        "actual": "1",
+        "passed": true,
+        "edge_case": true
+      },
+      {
+        "input": "1",
+        "expected": "1",
+        "actual": "1",
+        "passed": true,
+        "edge_case": true
+      },
+      {
+        "input": "5",
+        "expected": "120",
+        "actual": "120",
+        "passed": true,
+        "edge_case": false
+      },
+      {
+        "input": "10",
+        "expected": "3628800",
+        "actual": "3628800",
+        "passed": true,
+        "edge_case": false
+      },
+      {
+        "input": "20",
+        "expected": "2432902008176640000",
+        "actual": "2432902008176640000",
+        "passed": true,
+        "edge_case": false
+      },
+      {
+        "input": "21",
+        "expected": "TOO LARGE",
+        "actual": "TOO LARGE",
+        "passed": true,
+        "edge_case": true
+      },
+      {
+        "input": "50",
+        "expected": "TOO LARGE",
+        "actual": "TOO LARGE",
+        "passed": true,
+        "edge_case": true
+      },
+      {
+        "input": "7",
+        "expected": "5040",
+        "actual": "5040",
+        "passed": true,
+        "edge_case": false
+      },
+      {
+        "input": "3",
+        "expected": "6",
+        "actual": "6",
+        "passed": true,
+        "edge_case": false
+      },
+      {
+        "input": "100",
+        "expected": "TOO LARGE",
+        "actual": "TOO LARGE",
+        "passed": true,
+        "edge_case": true
+      }
+    ],
+    "validation": {
+      "solvable": true,
+      "tests_passed": 10,
+      "tests_total": 10,
+      "deterministic": true,
+      "anti_trivial_passed": true,
+      "duplicate_score": 0,
+      "status": "Verified",
+      "failure_reason": null,
+      "attempts": 1,
+      "validated_at": "2026-12-03T20:16:37.900Z"
+    },
+    "provenance": {
+      "model": "seed-library",
+      "pipeline_version": "1.0",
+      "generated_at": "2026-12-03T20:16:37.900Z"
+    }
+  },
+  {
+    "id": "prova_0008",
+    "title": "Subset Count and Listing",
+    "topic": "Recursion",
+    "difficulty": "Medium",
+    "language": "Python",
+    "statement": "Given an array of distinct integers, generate all subsets (the power set). First print the total number of subsets, then print each subset as a line of space-separated elements in sorted order.\n\nThe empty subset is represented by an empty line and counts toward the total.",
+    "input_format": "Line 1: integer n. Line 2: n distinct integers.",
+    "output_format": "Line 1: total number of subsets (2^n). Following lines: each subset sorted ascending, one per line; the empty subset is a blank line.",
+    "constraints": [
+      "1 <= n <= 12",
+      "Elements are distinct integers in [-1000, 1000]",
+      "Output subsets in sorted order, shortest first"
+    ],
+    "examples": [
+      {
+        "input": "2\n1 2",
+        "output": "4\n\n1\n2\n1 2"
+      },
+      {
+        "input": "1\n5",
+        "output": "2\n\n5"
+      }
+    ],
+    "reference_solution": "import sys\n\ndef subsets(arr, idx, current, out):\n    if idx == len(arr):\n        out.append(sorted(current))\n        return\n    subsets(arr, idx + 1, current, out)\n    current.append(arr[idx])\n    subsets(arr, idx + 1, current, out)\n    current.pop()\n\ndef main():\n    data = sys.stdin.read().split()\n    n = int(data[0])\n    arr = list(map(int, data[1:1 + n]))\n    out = []\n    subsets(arr, 0, [], out)\n    out.sort(key=lambda s: (len(s), s))\n    print(len(out))\n    for s in out:\n        print(\" \".join(map(str, s)))\n\nmain()\n",
+    "tests": [
+      {
+        "input": "2\n1 2",
+        "expected": "4\n\n1\n2\n1 2",
+        "actual": "4\n\n1\n2\n1 2",
+        "passed": true,
+        "edge_case": false
+      },
+      {
+        "input": "1\n5",
+        "expected": "2\n\n5",
+        "actual": "2\n\n5",
+        "passed": true,
+        "edge_case": true
+      },
+      {
+        "input": "3\n3 1 2",
+        "expected": "8\n\n1\n2\n3\n1 2\n1 3\n2 3\n1 2 3",
+        "actual": "8\n\n1\n2\n3\n1 2\n1 3\n2 3\n1 2 3",
+        "passed": true,
+        "edge_case": false
+      },
+      {
+        "input": "0",
+        "expected": "1",
+        "actual": "1",
+        "passed": true,
+        "edge_case": true
+      },
+      {
+        "input": "4\n4 3 2 1",
+        "expected": "16\n\n1\n2\n3\n4\n1 2\n1 3\n1 4\n2 3\n2 4\n3 4\n1 2 3\n1 2 4\n1 3 4\n2 3 4\n1 2 3 4",
+        "actual": "16\n\n1\n2\n3\n4\n1 2\n1 3\n1 4\n2 3\n2 4\n3 4\n1 2 3\n1 2 4\n1 3 4\n2 3 4\n1 2 3 4",
+        "passed": true,
+        "edge_case": false
+      },
+      {
+        "input": "2\n-1 -2",
+        "expected": "4\n\n-2\n-1\n-2 -1",
+        "actual": "4\n\n-2\n-1\n-2 -1",
+        "passed": true,
+        "edge_case": true
+      },
+      {
+        "input": "3\n10 20 30",
+        "expected": "8\n\n10\n20\n30\n10 20\n10 30\n20 30\n10 20 30",
+        "actual": "8\n\n10\n20\n30\n10 20\n10 30\n20 30\n10 20 30",
+        "passed": true,
+        "edge_case": false
+      },
+      {
+        "input": "1\n-7",
+        "expected": "2\n\n-7",
+        "actual": "2\n\n-7",
+        "passed": true,
+        "edge_case": true
+      },
+      {
+        "input": "4\n1 2 3 4",
+        "expected": "16\n\n1\n2\n3\n4\n1 2\n1 3\n1 4\n2 3\n2 4\n3 4\n1 2 3\n1 2 4\n1 3 4\n2 3 4\n1 2 3 4",
+        "actual": "16\n\n1\n2\n3\n4\n1 2\n1 3\n1 4\n2 3\n2 4\n3 4\n1 2 3\n1 2 4\n1 3 4\n2 3 4\n1 2 3 4",
+        "passed": true,
+        "edge_case": false
+      },
+      {
+        "input": "2\n100 -100",
+        "expected": "4\n\n-100\n100\n-100 100",
+        "actual": "4\n\n-100\n100\n-100 100",
+        "passed": true,
+        "edge_case": true
+      }
+    ],
+    "validation": {
+      "solvable": true,
+      "tests_passed": 10,
+      "tests_total": 10,
+      "deterministic": true,
+      "anti_trivial_passed": true,
+      "duplicate_score": 0,
+      "status": "Verified",
+      "failure_reason": null,
+      "attempts": 1,
+      "validated_at": "2026-12-03T20:16:38.446Z"
+    },
+    "provenance": {
+      "model": "seed-library",
+      "pipeline_version": "1.0",
+      "generated_at": "2026-12-03T20:16:38.446Z"
+    }
+  },
+  {
+    "id": "prova_0009",
+    "title": "Longest Increasing Subsequence Length",
+    "topic": "Dynamic Programming",
+    "difficulty": "Hard",
+    "language": "Python",
+    "statement": "Given a sequence of integers, compute the length of the longest strictly increasing subsequence. A subsequence keeps the original order but may skip elements.\n\nPrint only the length.",
+    "input_format": "Line 1: integer n. Line 2: n space-separated integers.",
+    "output_format": "A single integer: the LIS length.",
+    "constraints": [
+      "1 <= n <= 100000",
+      "-10^9 <= each element <= 10^9",
+      "An O(n log n) patience-sorting solution is expected"
+    ],
+    "examples": [
+      {
+        "input": "8\n10 9 2 5 3 7 101 18",
+        "output": "4"
+      },
+      {
+        "input": "3\n5 4 3",
+        "output": "1"
+      }
+    ],
+    "reference_solution": "import sys\nfrom bisect import bisect_left\n\ndef main():\n    data = sys.stdin.read().split()\n    n = int(data[0])\n    arr = list(map(int, data[1:1 + n]))\n    tails = []\n    for x in arr:\n        pos = bisect_left(tails, x)\n        if pos == len(tails):\n            tails.append(x)\n        else:\n            tails[pos] = x\n    print(len(tails))\n\nmain()\n",
+    "tests": [
+      {
+        "input": "8\n10 9 2 5 3 7 101 18",
+        "expected": "4",
+        "actual": "4",
+        "passed": true,
+        "edge_case": false
+      },
+      {
+        "input": "3\n5 4 3",
+        "expected": "1",
+        "actual": "1",
+        "passed": true,
+        "edge_case": true
+      },
+      {
+        "input": "1\n42",
+        "expected": "1",
+        "actual": "1",
+        "passed": true,
+        "edge_case": true
+      },
+      {
+        "input": "5\n1 2 3 4 5",
+        "expected": "5",
+        "actual": "5",
+        "passed": true,
+        "edge_case": true
+      },
+      {
+        "input": "6\n3 1 2 1 8 5",
+        "expected": "3",
+        "actual": "3",
+        "passed": true,
+        "edge_case": false
+      },
+      {
+        "input": "4\n-5 -4 -3 -2",
+        "expected": "4",
+        "actual": "4",
+        "passed": true,
+        "edge_case": false
+      },
+      {
+        "input": "7\n2 2 2 2 2 2 2",
+        "expected": "1",
+        "actual": "1",
+        "passed": true,
+        "edge_case": true
+      },
+      {
+        "input": "5\n10 -10 10 -10 10",
+        "expected": "2",
+        "actual": "2",
+        "passed": true,
+        "edge_case": false
+      },
+      {
+        "input": "9\n4 10 4 3 8 9 1 2 5",
+        "expected": "3",
+        "actual": "3",
+        "passed": true,
+        "edge_case": false
+      },
+      {
+        "input": "2\n1 1",
+        "expected": "1",
+        "actual": "1",
+        "passed": true,
+        "edge_case": true
+      }
+    ],
+    "validation": {
+      "solvable": true,
+      "tests_passed": 10,
+      "tests_total": 10,
+      "deterministic": true,
+      "anti_trivial_passed": true,
+      "duplicate_score": 0,
+      "status": "Verified",
+      "failure_reason": null,
+      "attempts": 1,
+      "validated_at": "2026-12-03T20:16:38.992Z"
+    },
+    "provenance": {
+      "model": "seed-library",
+      "pipeline_version": "1.0",
+      "generated_at": "2026-12-03T20:16:38.992Z"
+    }
+  },
+  {
+    "id": "prova_0010",
+    "title": "Coin Change Minimum",
+    "topic": "Dynamic Programming",
+    "difficulty": "Medium",
+    "language": "Python",
+    "statement": "Given a set of coin denominations and a target amount, find the minimum number of coins needed to make exactly the target amount. Each denomination may be used unlimited times.\n\nIf the target cannot be formed, print -1.",
+    "input_format": "Line 1: integer k (number of denominations). Line 2: k space-separated coin values. Line 3: target amount T.",
+    "output_format": "A single integer: minimum coin count, or -1 if impossible.",
+    "constraints": [
+      "1 <= k <= 20",
+      "1 <= each coin <= 10000",
+      "0 <= T <= 100000"
+    ],
+    "examples": [
+      {
+        "input": "3\n1 2 5\n11",
+        "output": "3"
+      },
+      {
+        "input": "2\n2 5\n3",
+        "output": "-1"
+      }
+    ],
+    "reference_solution": "import sys\n\ndef main():\n    data = sys.stdin.read().split()\n    k = int(data[0])\n    coins = list(map(int, data[1:1 + k]))\n    t = int(data[1 + k])\n    dp = [float(\"inf\")] * (t + 1)\n    dp[0] = 0\n    for amount in range(1, t + 1):\n        for c in coins:\n            if c <= amount and dp[amount - c] + 1 < dp[amount]:\n                dp[amount] = dp[amount - c] + 1\n    print(dp[t] if dp[t] != float(\"inf\") else -1)\n\nmain()\n",
+    "tests": [
+      {
+        "input": "3\n1 2 5\n11",
+        "expected": "3",
+        "actual": "3",
+        "passed": true,
+        "edge_case": false
+      },
+      {
+        "input": "2\n2 5\n3",
+        "expected": "-1",
+        "actual": "-1",
+        "passed": true,
+        "edge_case": true
+      },
+      {
+        "input": "1\n1\n0",
+        "expected": "0",
+        "actual": "0",
+        "passed": true,
+        "edge_case": true
+      },
+      {
+        "input": "2\n1 3\n6",
+        "expected": "2",
+        "actual": "2",
+        "passed": true,
+        "edge_case": false
+      },
+      {
+        "input": "3\n5 10 25\n40",
+        "expected": "3",
+        "actual": "3",
+        "passed": true,
+        "edge_case": false
+      },
+      {
+        "input": "2\n7 3\n19",
+        "expected": "5",
+        "actual": "5",
+        "passed": true,
+        "edge_case": false
+      },
+      {
+        "input": "1\n5\n12",
+        "expected": "-1",
+        "actual": "-1",
+        "passed": true,
+        "edge_case": true
+      },
+      {
+        "input": "4\n1 4 5 10\n13",
+        "expected": "3",
+        "actual": "3",
+        "passed": true,
+        "edge_case": false
+      },
+      {
+        "input": "2\n2 4\n7",
+        "expected": "-1",
+        "actual": "-1",
+        "passed": true,
+        "edge_case": true
+      },
+      {
+        "input": "3\n6 10 15\n21",
+        "expected": "2",
+        "actual": "2",
+        "passed": true,
+        "edge_case": false
+      }
+    ],
+    "validation": {
+      "solvable": true,
+      "tests_passed": 10,
+      "tests_total": 10,
+      "deterministic": true,
+      "anti_trivial_passed": true,
+      "duplicate_score": 0,
+      "status": "Verified",
+      "failure_reason": null,
+      "attempts": 1,
+      "validated_at": "2026-12-03T20:16:39.538Z"
+    },
+    "provenance": {
+      "model": "seed-library",
+      "pipeline_version": "1.0",
+      "generated_at": "2026-12-03T20:16:39.538Z"
+    }
+  },
+  {
+    "id": "prova_0011",
+    "title": "Count Connected Components",
+    "topic": "Graphs",
+    "difficulty": "Medium",
+    "language": "Python",
+    "statement": "You are given an undirected graph with n vertices (labelled 1 to n) and m edges. Count the number of connected components.\n\nIsolated vertices each count as their own component.",
+    "input_format": "Line 1: integers n and m. Next m lines: two integers u v representing an undirected edge.",
+    "output_format": "A single integer: the number of connected components.",
+    "constraints": [
+      "1 <= n <= 100000",
+      "0 <= m <= 200000",
+      "Vertices are labelled 1 through n"
+    ],
+    "examples": [
+      {
+        "input": "4 3\n1 2\n2 3\n4 1",
+        "output": "1"
+      },
+      {
+        "input": "5 2\n1 2\n3 4",
+        "output": "3"
+      }
+    ],
+    "reference_solution": "import sys\nsys.setrecursionlimit(300000)\n\ndef main():\n    data = sys.stdin.buffer.read().split()\n    it = iter(data)\n    n = int(next(it))\n    m = int(next(it))\n    adj = [[] for _ in range(n + 1)]\n    for _ in range(m):\n        u = int(next(it))\n        v = int(next(it))\n        adj[u].append(v)\n        adj[v].append(u)\n    visited = [False] * (n + 1)\n    count = 0\n    for start in range(1, n + 1):\n        if visited[start]:\n            continue\n        count += 1\n        stack = [start]\n        visited[start] = True\n        while stack:\n            u = stack.pop()\n            for v in adj[u]:\n                if not visited[v]:\n                    visited[v] = True\n                    stack.append(v)\n    print(count)\n\nmain()\n",
+    "tests": [
+      {
+        "input": "4 3\n1 2\n2 3\n4 1",
+        "expected": "1",
+        "actual": "1",
+        "passed": true,
+        "edge_case": false
+      },
+      {
+        "input": "5 2\n1 2\n3 4",
+        "expected": "3",
+        "actual": "3",
+        "passed": true,
+        "edge_case": false
+      },
+      {
+        "input": "1 0",
+        "expected": "1",
+        "actual": "1",
+        "passed": true,
+        "edge_case": true
+      },
+      {
+        "input": "6 0",
+        "expected": "6",
+        "actual": "6",
+        "passed": true,
+        "edge_case": true
+      },
+      {
+        "input": "3 2\n1 2\n2 3",
+        "expected": "1",
+        "actual": "1",
+        "passed": true,
+        "edge_case": false
+      },
+      {
+        "input": "4 4\n1 2\n2 3\n3 4\n4 1",
+        "expected": "1",
+        "actual": "1",
+        "passed": true,
+        "edge_case": false
+      },
+      {
+        "input": "5 4\n1 2\n1 3\n1 4\n1 5",
+        "expected": "1",
+        "actual": "1",
+        "passed": true,
+        "edge_case": false
+      },
+      {
+        "input": "4 1\n2 4",
+        "expected": "3",
+        "actual": "3",
+        "passed": true,
+        "edge_case": true
+      },
+      {
+        "input": "2 1\n1 2",
+        "expected": "1",
+        "actual": "1",
+        "passed": true,
+        "edge_case": true
+      },
+      {
+        "input": "7 6\n1 2\n2 3\n3 1\n4 5\n5 6\n6 4",
+        "expected": "3",
+        "actual": "3",
+        "passed": true,
+        "edge_case": false
+      }
+    ],
+    "validation": {
+      "solvable": true,
+      "tests_passed": 10,
+      "tests_total": 10,
+      "deterministic": true,
+      "anti_trivial_passed": true,
+      "duplicate_score": 0,
+      "status": "Verified",
+      "failure_reason": null,
+      "attempts": 1,
+      "validated_at": "2026-12-03T20:16:40.155Z"
+    },
+    "provenance": {
+      "model": "seed-library",
+      "pipeline_version": "1.0",
+      "generated_at": "2026-12-03T20:16:40.155Z"
+    }
+  },
+  {
+    "id": "prova_0012",
+    "title": "Prime Check and Divisor List",
+    "topic": "Math",
+    "difficulty": "Easy",
+    "language": "Python",
+    "statement": "Given a positive integer n, determine whether it is prime. If it is prime, print 'prime' followed by the list of its divisors (which is just 1 and n). If it is not prime, print 'composite' followed by all of its positive divisors in ascending order, separated by spaces.\n\nFor n = 1, treat it as composite with divisor list '1'.",
+    "input_format": "A single positive integer n.",
+    "output_format": "First token: 'prime' or 'composite'. Second part: space-separated divisors in ascending order on the same line, e.g. 'prime 1 7' or 'composite 1 2 3 6'.",
+    "constraints": [
+      "1 <= n <= 10^7",
+      "Trial division up to sqrt(n) is fast enough",
+      "n = 1 is treated as composite"
+    ],
+    "examples": [
+      {
+        "input": "7",
+        "output": "prime 1 7"
+      },
+      {
+        "input": "12",
+        "output": "composite 1 2 3 4 6 12"
+      }
+    ],
+    "reference_solution": "import sys\nimport math\n\ndef main():\n    n = int(sys.stdin.readline().strip())\n    divisors = []\n    i = 1\n    while i * i <= n:\n        if n % i == 0:\n            divisors.append(i)\n            if i != n // i:\n                divisors.append(n // i)\n        i += 1\n    divisors.sort()\n    is_prime = n > 1 and len(divisors) == 2\n    label = \"prime\" if is_prime else \"composite\"\n    print(label, \" \".join(map(str, divisors)))\n\nmain()\n",
+    "tests": [
+      {
+        "input": "7",
+        "expected": "prime 1 7",
+        "actual": "prime 1 7",
+        "passed": true,
+        "edge_case": false
+      },
+      {
+        "input": "12",
+        "expected": "composite 1 2 3 4 6 12",
+        "actual": "composite 1 2 3 4 6 12",
+        "passed": true,
+        "edge_case": false
+      },
+      {
+        "input": "1",
+        "expected": "composite 1",
+        "actual": "composite 1",
+        "passed": true,
+        "edge_case": true
+      },
+      {
+        "input": "2",
+        "expected": "prime 1 2",
+        "actual": "prime 1 2",
+        "passed": true,
+        "edge_case": true
+      },
+      {
+        "input": "97",
+        "expected": "prime 1 97",
+        "actual": "prime 1 97",
+        "passed": true,
+        "edge_case": false
+      },
+      {
+        "input": "100",
+        "expected": "composite 1 2 4 5 10 20 25 50 100",
+        "actual": "composite 1 2 4 5 10 20 25 50 100",
+        "passed": true,
+        "edge_case": false
+      },
+      {
+        "input": "999983",
+        "expected": "prime 1 999983",
+        "actual": "prime 1 999983",
+        "passed": true,
+        "edge_case": true
+      },
+      {
+        "input": "36",
+        "expected": "composite 1 2 3 4 6 9 12 18 36",
+        "actual": "composite 1 2 3 4 6 9 12 18 36",
+        "passed": true,
+        "edge_case": false
+      },
+      {
+        "input": "13",
+        "expected": "prime 1 13",
+        "actual": "prime 1 13",
+        "passed": true,
+        "edge_case": false
+      },
+      {
+        "input": "1024",
+        "expected": "composite 1 2 4 8 16 32 64 128 256 512 1024",
+        "actual": "composite 1 2 4 8 16 32 64 128 256 512 1024",
+        "passed": true,
+        "edge_case": false
+      }
+    ],
+    "validation": {
+      "solvable": true,
+      "tests_passed": 10,
+      "tests_total": 10,
+      "deterministic": true,
+      "anti_trivial_passed": true,
+      "duplicate_score": 0,
+      "status": "Verified",
+      "failure_reason": null,
+      "attempts": 1,
+      "validated_at": "2026-12-03T20:16:40.696Z"
+    },
+    "provenance": {
+      "model": "seed-library",
+      "pipeline_version": "1.0",
+      "generated_at": "2026-12-03T20:16:40.696Z"
+    }
+  }
+]
