@@ -43,6 +43,7 @@ export function Library() {
   const topic = params.get("topic") ?? "";
   const difficulty = params.get("difficulty") ?? "";
   const status = params.get("status") ?? "";
+  const mine = params.get("mine") === "1";
   const [searchInput, setSearchInput] = useState(search);
 
   useEffect(() => {
@@ -74,6 +75,7 @@ export function Library() {
         topic: topic || undefined,
         difficulty: difficulty || undefined,
         status: status || undefined,
+        mine: mine || undefined,
         limit: 60,
       })
       .then((r) => {
@@ -93,7 +95,7 @@ export function Library() {
       alive = false;
       window.clearTimeout(t);
     };
-  }, [search, topic, difficulty, status, toast]);
+  }, [search, topic, difficulty, status, mine, toast]);
 
   const showSkeleton = useMemo(
     () => loading && (!hasLoaded || slowLoad),
@@ -108,6 +110,23 @@ export function Library() {
           <p className="mt-1 text-[14px] text-muted">
             {total} task{total === 1 ? "" : "s"} in the factory library.
           </p>
+          {/* D.6: ownership filter. Seed tasks belong to no user and show under All. */}
+          <div className="mt-2 inline-flex rounded-[10px] border border-line bg-surface p-0.5" role="group" aria-label="Task ownership filter">
+            {(["all", "mine"] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                aria-pressed={m === "mine" ? mine : !mine}
+                onClick={() => setParam("mine", m === "mine" ? "1" : "")}
+                className={cx(
+                  "rounded-[8px] px-3 py-1 text-[12.5px] font-medium transition-colors duration-[120ms]",
+                  (m === "mine") === mine ? "bg-primary text-white" : "text-body hover:text-ink"
+                )}
+              >
+                {m === "all" ? "All tasks" : "My tasks"}
+              </button>
+            ))}
+          </div>
         </div>
         <a href={api.exportLibraryUrl} download className="btn-ghost">
           <Download size={15} />

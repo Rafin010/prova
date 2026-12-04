@@ -29,17 +29,31 @@ export const settingsSchema = z.object({
     count: z.number().int().min(1).max(20).default(3),
     tests_per_task: z.number().int().min(8).max(12).default(10),
     repair_attempts: z.number().int().min(0).max(3).default(2),
-  }).default({}),
+  }).default({
+    topic: "Arrays",
+    difficulty: "Medium",
+    count: 3,
+    tests_per_task: 10,
+    repair_attempts: 2,
+  }),
   validation: z.object({
     timeout_s: z.number().int().min(1).max(10).default(5),
     duplicate_threshold: z.number().min(0.7).max(0.95).default(0.85),
     anti_trivial_default: z.boolean().default(true),
     duplicate_default: z.boolean().default(true),
-  }).default({}),
+  }).default({
+    timeout_s: 5,
+    duplicate_threshold: 0.85,
+    anti_trivial_default: true,
+    duplicate_default: true,
+  }),
   appearance: z.object({
     motion: z.enum(["full", "reduced"]).default("full"),
     density: z.enum(["comfortable", "compact"]).default("comfortable"),
-  }).default({}),
+  }).default({
+    motion: "full",
+    density: "comfortable",
+  }),
   engine: z.object({
     // qwen/deepseek/llama ids run on OpenRouter; the gemini id on Gemini
     primary_model: z.enum([
@@ -49,7 +63,10 @@ export const settingsSchema = z.object({
       "gemini-2.0-flash",
     ]).default("qwen/qwen3-coder:free"),
     fallback_enabled: z.boolean().default(true),
-  }).default({}),
+  }).default({
+    primary_model: "qwen/qwen3-coder:free",
+    fallback_enabled: true,
+  }),
 });
 
 export type AppSettings = z.infer<typeof settingsSchema>;

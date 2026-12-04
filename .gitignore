@@ -24,3 +24,7 @@ __pycache__/
 
 # tooling
 .vibe/
+# runtime stores (seed lives in server/src/seed/)
+**/data/*
+!**/data/.gitkeep
+*.tsbuildinfo

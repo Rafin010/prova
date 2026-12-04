@@ -14,6 +14,9 @@ import {
   AlertTriangle,
   X,
   Info,
+  UserRound,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import { api } from "../lib/api";
 import type { AppSettings, EngineStatus } from "../lib/types";
@@ -23,13 +26,16 @@ import { Select } from "../components/Select";
 import { Toggle } from "../components/Toggle";
 import { useToast } from "../components/Toast";
 import { setReducedMotion } from "../lib/motion";
+import { useAuth } from "../lib/auth";
 
 const SECTIONS = [
+  { id: "profile", label: "Profile", icon: UserRound },
   { id: "engine", label: "AI Engine", icon: Cpu },
   { id: "defaults", label: "Generation Defaults", icon: SlidersHorizontal },
   { id: "validation", label: "Validation", icon: ShieldCheck },
   { id: "appearance", label: "Appearance", icon: Palette },
   { id: "data", label: "Data", icon: Database },
+  { id: "account", label: "Account", icon: KeyRound },
 ] as const;
 
 type SectionId = (typeof SECTIONS)[number]["id"];
@@ -175,17 +181,31 @@ function ConfirmDialog({
 export function Settings() {
   const [settings, setSettings] = useState<AppSettings | null>(null);
   const [engine, setEngine] = useState<EngineStatus | null>(null);
-  const [active, setActive] = useState<SectionId>("engine");
+  const [active, setActive] = useState<SectionId>("profile");
   const [loadError, setLoadError] = useState<string | null>(null);
   const [savingDefaults, setSavingDefaults] = useState(false);
   const [savingValidation, setSavingValidation] = useState(false);
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [dialog, setDialog] = useState<"clear-failed" | "reset-demo" | null>(null);
   const { toast } = useToast();
+  const { user, setUser, signout } = useAuth();
+  const [nameDraft, setNameDraft] = useState("");
+  const [savingName, setSavingName] = useState(false);
+  const [currentPw, setCurrentPw] = useState("");
+  const [newPw, setNewPw] = useState("");
+  const [showPw, setShowPw] = useState(false);
+  const [savingPw, setSavingPw] = useState(false);
+  const [deleteConfirm, setDeleteConfirm] = useState("");
+  const [deleting, setDeleting] = useState(false);
+  const [accountDialog, setAccountDialog] = useState(false);
 
   // local draft copies for the two button-saved sections
   const [genDraft, setGenDraft] = useState<AppSettings["generation"] | null>(null);
   const [valDraft, setValDraft] = useState<AppSettings["validation"] | null>(null);
+
+  useEffect(() => {
+    if (user) setNameDraft(user.name);
+  }, [user]);
 
   useEffect(() => {
     let alive = true;
@@ -274,6 +294,55 @@ export function Settings() {
     setSavingValidation(false);
   };
 
+  const saveName = async () => {
+    if (!nameDraft.trim() || nameDraft.trim().length < 2) {
+      toast("error", "Name must be at least 2 characters");
+      return;
+    }
+    setSavingName(true);
+    try {
+      const { user: updated } = await api.updateProfile({ name: nameDraft.trim() });
+      setUser(updated);
+      toast("success", "Profile saved - the navbar shows the new name immediately.");
+    } catch (e) {
+      toast("error", e instanceof Error ? e.message : "Could not save the profile");
+    } finally {
+      setSavingName(false);
+    }
+  };
+
+  const changePassword = async () => {
+    if (newPw.length < 8 || !/[a-zA-Z]/.test(newPw) || !/[0-9]/.test(newPw)) {
+      toast("error", "New password needs 8+ characters with a letter and a digit");
+      return;
+    }
+    setSavingPw(true);
+    try {
+      await api.changePassword({ currentPassword: currentPw, newPassword: newPw });
+      setCurrentPw("");
+      setNewPw("");
+      toast("success", "Password changed. Use the new password next time.");
+    } catch (e) {
+      toast("error", e instanceof Error ? e.message : "Could not change the password");
+    } finally {
+      setSavingPw(false);
+    }
+  };
+
+  const deleteAccount = async () => {
+    setDeleting(true);
+    try {
+      await api.deleteAccount(deleteConfirm);
+      toast("info", "Account deleted. Your tasks and runs were removed; seed data is untouched.");
+      setAccountDialog(false);
+      await signout();
+      window.location.href = "/";
+    } catch (e) {
+      toast("error", e instanceof Error ? e.message : "Could not delete the account");
+      setDeleting(false);
+    }
+  };
+
   const clearFailed = async () => {
     setBusyAction("clear");
     try {
@@ -337,6 +406,45 @@ export function Settings() {
         </nav>
 
         <div className="glass min-w-0 p-5">
+          {active === "profile" && (
+            <div className="space-y-5">
+              <SectionHeader
+                title="Profile"
+                subtitle="Your display name appears in the navbar and as the author of runs."
+              />
+              <div className="flex items-center gap-4">
+                <span className="flex h-14 w-14 items-center justify-center rounded-full bg-primary text-[20px] font-semibold text-white">
+                  {user ? user.name.charAt(0).toUpperCase() : "?"}
+                </span>
+                <div>
+                  <p className="text-[15px] font-semibold text-ink">{user?.name}</p>
+                  <p className="text-[12.5px] text-muted">{user?.email}</p>
+                </div>
+              </div>
+              <div className="max-w-sm">
+                <label htmlFor="profile-name" className="micro-label mb-1.5 block">Display name</label>
+                <div className="flex gap-2">
+                  <input
+                    id="profile-name"
+                    value={nameDraft}
+                    onChange={(e) => setNameDraft(e.target.value)}
+                    className="input"
+                  />
+                  <button
+                    type="button"
+                    onClick={saveName}
+                    disabled={savingName || nameDraft.trim() === user?.name}
+                    className="btn-primary shrink-0 px-4 py-2 text-[13.5px]"
+                  >
+                    {savingName && <Loader2 size={15} className="animate-spin" />}
+                    Save
+                  </button>
+                </div>
+                <p className="mt-1.5 text-[12.5px] text-muted">2 to 60 characters.</p>
+              </div>
+            </div>
+          )}
+
           {active === "engine" && (
             <div className="space-y-5">
               <SectionHeader
@@ -730,16 +838,94 @@ GEMINI_API_KEY=your_key_here
               </div>
             </div>
           )}
+
+          {active === "account" && (
+            <div className="space-y-5">
+              <SectionHeader
+                title="Account"
+                subtitle="Change your password, or delete the account permanently."
+              />
+              <div className="max-w-md space-y-3">
+                <div>
+                  <label htmlFor="acc-current" className="micro-label mb-1.5 block">Current password</label>
+                  <div className="relative">
+                    <input
+                      id="acc-current"
+                      type={showPw ? "text" : "password"}
+                      value={currentPw}
+                      onChange={(e) => setCurrentPw(e.target.value)}
+                      autoComplete="current-password"
+                      className="input pr-10"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPw((v) => !v)}
+                      aria-label={showPw ? "Hide password" : "Show password"}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted hover:text-ink"
+                    >
+                      {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
+                    </button>
+                  </div>
+                </div>
+                <div>
+                  <label htmlFor="acc-new" className="micro-label mb-1.5 block">New password</label>
+                  <input
+                    id="acc-new"
+                    type={showPw ? "text" : "password"}
+                    value={newPw}
+                    onChange={(e) => setNewPw(e.target.value)}
+                    autoComplete="new-password"
+                    className="input"
+                  />
+                  <p className="mt-1.5 text-[12.5px] text-muted">
+                    At least 8 characters, with one letter and one digit.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={changePassword}
+                  disabled={savingPw || !currentPw || !newPw}
+                  className="btn-primary px-4 py-2 text-[13.5px]"
+                >
+                  {savingPw && <Loader2 size={15} className="animate-spin" />}
+                  Change password
+                </button>
+              </div>
+              <div className="rounded-control border border-danger/25 bg-danger/5 p-4">
+                <div className="flex items-start gap-2.5">
+                  <AlertTriangle size={16} className="mt-0.5 shrink-0 text-danger" />
+                  <div className="flex-1">
+                    <p className="text-[14px] font-medium text-ink">Delete account</p>
+                    <p className="mt-0.5 text-[12.5px] text-body">
+                      Removes your account, your generated tasks, and your evaluation runs. The 12 seed
+                      tasks and other users data stay untouched. This cannot be undone.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setAccountDialog(true)}
+                      className="mt-3 rounded-control border border-danger/40 bg-surface px-3 py-1.5 text-[13px] font-medium text-danger transition-colors duration-[120ms] hover:bg-danger/10"
+                    >
+                      Delete my account...
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
-      <div className="glass flex items-start gap-3 p-4">
-        <Info size={16} className="mt-0.5 shrink-0 text-muted" />
-        <p className="text-[12.5px] text-muted">
-          Profile and account sections are not part of Prova: the factory runs locally with no user
-          accounts, so there is nothing to sign in to or delete.
-        </p>
-      </div>
+      <ConfirmDialog
+        open={accountDialog}
+        title="Delete account"
+        body="This permanently removes your account, your generated tasks, and your evaluation runs. Type DELETE to confirm."
+        confirmLabel="Delete account"
+        danger
+        requireText="DELETE"
+        busy={deleting}
+        onConfirm={deleteAccount}
+        onCancel={() => setAccountDialog(false)}
+      />
 
       <ConfirmDialog
         open={dialog === "clear-failed"}

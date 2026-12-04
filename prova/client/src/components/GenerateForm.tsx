@@ -177,21 +177,34 @@ export function GenerateForm({
 
       <div className="space-y-5 pt-5">
         <div>
-          <span id="topic-label" className="micro-label mb-1.5 block">Topic</span>
-          <Select
-            ariaLabelledBy="topic-label"
-            value={topic}
-            options={TOPICS.map((t) => {
+          <span className="micro-label mb-2 block">Topic</span>
+          <div
+            role="group"
+            aria-label="Topic"
+            className="grid grid-cols-2 gap-2 sm:grid-cols-3"
+          >
+            {TOPICS.map((t) => {
               const Icon = TOPIC_ICONS[t];
-              return {
-                value: t,
-                label: t,
-                icon: <Icon size={15} className="shrink-0 text-muted" />,
-              };
+              const selected = topic === t;
+              return (
+                <button
+                  key={t}
+                  type="button"
+                  onClick={() => setTopic(t)}
+                  aria-pressed={selected}
+                  className={cx(
+                    "flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12.5px] font-medium transition-colors duration-[120ms]",
+                    selected
+                      ? "border-primary bg-primary text-white"
+                      : "border-line bg-surface text-body hover:border-primary hover:text-ink"
+                  )}
+                >
+                  <Icon size={13} className="shrink-0" />
+                  <span className="truncate">{t}</span>
+                </button>
+              );
             })}
-            onChange={(v) => setTopic(v as Topic)}
-            searchable
-          />
+          </div>
           {errors.topic && <p className="mt-1.5 text-[12.5px] text-danger">{errors.topic}</p>}
         </div>
 

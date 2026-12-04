@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
-import { Factory, BadgeCheck, Gauge, Signal } from "lucide-react";
+import { Factory, BadgeCheck, Gauge, Signal, Trophy, Swords } from "lucide-react";
 import { api } from "../lib/api";
 import type { Stats } from "../lib/types";
 import { StatCard } from "../components/StatCard";
@@ -17,20 +17,6 @@ const rise = {
   animate: { opacity: 1, y: 0 },
   transition: { duration: 0.18, ease: "easeOut" as const },
 };
-
-function avgDifficultyLabel(stats: Stats | null): string {
-  if (!stats) return "-";
-  const counts = stats.by_difficulty ?? {};
-  const entries = Object.entries(counts).filter(([, v]) => v > 0);
-  if (!entries.length) return "-";
-  const order = ["Easy", "Medium", "Hard"];
-  const idx = entries.reduce((best, [d]) => {
-    const cur = order.indexOf(d);
-    const bestIdx = order.indexOf(best);
-    return cur > bestIdx ? d : best;
-  }, entries[0][0]);
-  return idx;
-}
 
 export function Dashboard() {
   const [stats, setStats] = useState<Stats | null>(null);
@@ -68,11 +54,11 @@ export function Dashboard() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
         {loading ? (
-          Array.from({ length: 4 }).map((_, i) => <SkeletonCard key={i} />)
+          Array.from({ length: 6 }).map((_, i) => <SkeletonCard key={i} />)
         ) : failed ? (
-          <div className="sm:col-span-2 xl:col-span-4">
+          <div className="sm:col-span-2 xl:col-span-3">
             <EmptyState
               title="Could not load factory statistics"
               description="The API did not respond. Check that the server is running, then retry."
@@ -99,7 +85,34 @@ export function Dashboard() {
                   />
                 </motion.div>
                 <motion.div {...rise} transition={{ ...rise.transition, delay: 0.09 }}>
-                  <StatCard label="Average Difficulty" value={avgDifficultyLabel(stats)} icon={Signal} />
+                  <StatCard label="Average Difficulty" value={stats.average_difficulty} icon={Signal} />
+                </motion.div>
+                <motion.div {...rise} transition={{ ...rise.transition, delay: 0.12 }}>
+                  <StatCard label="Benchmark Runs" value={stats.benchmark_runs} icon={Trophy} />
+                </motion.div>
+                <motion.div {...rise} transition={{ ...rise.transition, delay: 0.15 }}>
+                  {stats.best_pass_at_1 ? (
+                    <StatCard
+                      label={`Best pass@1 - ${stats.best_pass_at_1.solver_name}`}
+                      value={`${stats.best_pass_at_1.percent}%`}
+                      icon={Swords}
+                    />
+                  ) : (
+                    <div className="card-hover rounded-card border border-line bg-surface p-5">
+                      <div className="flex items-center gap-3">
+                        <span className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-primary/10 text-primary">
+                          <Swords size={18} />
+                        </span>
+                        <p className="text-[13px] font-medium text-ink">No benchmark runs yet</p>
+                      </div>
+                      <p className="mt-3 text-[12.5px] leading-relaxed text-muted">
+                        Evaluate a solver against the library to fill this card - the sandbox scores every attempt.
+                      </p>
+                      <button className="btn-ghost mt-3 px-3 py-1.5 text-[12.5px]" onClick={() => navigate("/benchmarks")}>
+                        Run the first evaluation
+                      </button>
+                    </div>
+                  )}
                 </motion.div>
               </>
             )}

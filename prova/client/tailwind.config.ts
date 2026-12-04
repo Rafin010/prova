@@ -9,7 +9,7 @@ export default {
         "primary-hover": "#3232A3",
         ink: "#17171C",
         body: "#44454E",
-        muted: "#6B6C77",
+        muted: "#8A8B96",
         line: "#E6E6EE",
         surface: "#FFFFFF",
         canvas: "#F6F6F9",

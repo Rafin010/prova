@@ -76,6 +76,8 @@ export const taskPackageSchema = z.object({
   tests: z.array(testCaseSchema).min(8).max(12),
   validation: validationSchema,
   provenance: provenanceSchema,
+  // D.6: id of the signed-in user who generated this task; seed tasks have none.
+  created_by: z.string().nullable().optional(),
 });
 
 export type TaskPackage = z.infer<typeof taskPackageSchema>;
@@ -152,6 +154,7 @@ export const listTasksQuerySchema = z.object({
   topic: topicSchema.optional(),
   difficulty: difficultySchema.optional(),
   status: z.enum(["Verified", "Failed", "Duplicate"]).optional(),
+  mine: z.enum(["0", "1", "true", "false"]).optional(),
   search: z.string().max(200).optional(),
   limit: z.coerce.number().int().min(1).max(200).optional(),
   offset: z.coerce.number().int().min(0).optional(),

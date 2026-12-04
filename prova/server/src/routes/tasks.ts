@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { repository } from "../store/repository.js";
 import { listTasksQuerySchema, type TaskPackage } from "../schemas.js";
+import type { AuthedRequest } from "../auth/middleware.js";
 
 export const tasksRouter = Router();
 
@@ -9,7 +10,7 @@ function toListItem(t: TaskPackage) {
   return rest;
 }
 
-tasksRouter.get("/", async (req, res) => {
+tasksRouter.get("/", async (req: AuthedRequest, res) => {
   const parsed = listTasksQuerySchema.safeParse(req.query);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.issues[0]?.message ?? "Invalid query" });
@@ -21,6 +22,11 @@ tasksRouter.get("/", async (req, res) => {
   if (q.topic) all = all.filter((t) => t.topic === q.topic);
   if (q.difficulty) all = all.filter((t) => t.difficulty === q.difficulty);
   if (q.status) all = all.filter((t) => t.validation.status === q.status);
+  // D.6: "mine" keeps only tasks created by the signed-in user (seed tasks excluded).
+  if (q.mine === "1" || q.mine === "true") {
+    const uid = req.user?.id;
+    all = all.filter((t) => t.created_by != null && t.created_by === uid);
+  }
   if (q.search) {
     const s = q.search.toLowerCase();
     all = all.filter(

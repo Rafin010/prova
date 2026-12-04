@@ -7,15 +7,19 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Settings2 as SettingsIcon,
+  Bot,
+  Trophy,
 } from "lucide-react";
 import { api } from "../lib/api";
 import { cx } from "../lib/utils";
 import { useToast } from "./Toast";
 
 const nav = [
-  { to: "/", label: "Dashboard", icon: LayoutDashboard },
+  { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/generate", label: "Generate Task", icon: FilePlus2 },
   { to: "/library", label: "Task Library", icon: LibraryBig },
+  { to: "/solvers", label: "Solvers", icon: Bot },
+  { to: "/benchmarks", label: "Benchmarks", icon: Trophy },
 ];
 
 const NAV_ITEM =

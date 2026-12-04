@@ -2,11 +2,19 @@ import { runPython } from "../sandbox/runner.js";
 import type { TestCase } from "../schemas.js";
 import { logger } from "../utils/logger.js";
 
+export interface ValidationFailureDetail {
+  failingInput: string;
+  expected: string | null;
+  actualOrError: string;
+}
+
 export interface ValidationOutcome {
   tests: TestCase[];
   solvable: boolean;
   deterministic: boolean;
   failureReason: string | null;
+  // B.4: concrete failing-test facts handed to the repair prompt.
+  failureDetail?: ValidationFailureDetail;
 }
 
 export function normalizeOutput(s: string): string {
@@ -38,6 +46,13 @@ export async function validateSolution(
         solvable: false,
         deterministic: false,
         failureReason: "reference solution failed on its own tests",
+        failureDetail: {
+          failingInput: tc.input,
+          expected: null,
+          actualOrError: res.timedOut
+            ? "[timed out]"
+            : normalizeOutput(res.stderr).slice(0, 500) || `[exit ${res.exitCode}]`,
+        },
       };
     }
     tests.push({
@@ -60,6 +75,15 @@ export async function validateSolution(
         solvable: false,
         deterministic: false,
         failureReason: "non-deterministic output",
+        failureDetail: {
+          failingInput: inputs[i].input,
+          expected: tests[i].expected,
+          actualOrError: res.timedOut
+            ? "[timed out]"
+            : res.exitCode !== 0
+              ? normalizeOutput(res.stderr).slice(0, 500) || `[exit ${res.exitCode}]`
+              : second,
+        },
       };
     }
   }

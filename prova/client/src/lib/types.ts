@@ -60,6 +60,7 @@ export interface Provenance {
 
 export interface TaskPackage {
   id: string;
+  created_by?: string | null;
   title: string;
   topic: Topic;
   difficulty: Difficulty;
@@ -75,7 +76,9 @@ export interface TaskPackage {
   provenance: Provenance;
 }
 
-export type TaskListItem = Omit<TaskPackage, "reference_solution">;
+export type TaskListItem = Omit<TaskPackage, "reference_solution"> & {
+  created_by?: string | null;
+};
 
 export interface Stats {
   total_generated: number;
@@ -84,7 +87,107 @@ export interface Stats {
   average_difficulty: string;
   by_topic: Record<string, number>;
   by_difficulty: Record<string, number>;
+  benchmark_runs: number;
+  best_pass_at_1: { solver_name: string; percent: number } | null;
   recent: TaskListItem[];
+}
+
+export interface PublicStats {
+  verified_tasks: number;
+  topics: number;
+  benchmark_runs: number;
+  mean_validation_pass_rate: number;
+}
+
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+  createdAt: string;
+}
+
+export type SolverType = "llm" | "naive" | "human";
+
+export interface Solver {
+  id: string;
+  name: string;
+  type: SolverType;
+  provider?: string;
+  model?: string;
+  createdAt: string;
+  runs?: number;
+  attempted?: number;
+  passed?: number;
+  pass_at_1?: number | null;
+}
+
+export interface SolverProvider {
+  id: "openrouter" | "gemini";
+  configured: boolean;
+  default_model: string;
+}
+
+export interface EvalResultRecord {
+  id: string;
+  runId: string;
+  taskId: string;
+  status: "passed" | "failed" | "error";
+  testsPassed: number;
+  testsTotal: number;
+  score: number;
+  durationMs: number;
+  solverCode: string;
+  firstFailure?: { input: string; expected: string; actualOrError: string } | null;
+}
+
+export interface EvalRunRecord {
+  id: string;
+  createdBy: string;
+  solverId: string;
+  taskIds: string[];
+  status: "queued" | "running" | "completed" | "failed" | "cancelled";
+  startedAt: string;
+  finishedAt: string | null;
+  progress: { done: number; total: number };
+  solver: { id: string; name: string; type: SolverType; model?: string } | null;
+  authorName?: string | null;
+  attempted: number;
+  passed: number;
+  pass_at_1: number | null;
+  mean_score: number | null;
+  results: EvalResultRecord[];
+}
+
+export interface BenchmarkSolver {
+  id: string;
+  name: string;
+  type: SolverType;
+  model: string | null;
+  tasks_attempted: number;
+  tasks_passed: number;
+  pass_at_1: number | null;
+  mean_score: number | null;
+  mean_duration_ms: number | null;
+  runs: number;
+  by_topic: Record<string, number>;
+}
+
+export interface BenchmarkRunSummary {
+  id: string;
+  started_at: string;
+  status: EvalRunRecord["status"];
+  solver_id: string;
+  solver_name: string;
+  author_name: string | null;
+  tasks_total: number;
+  tasks_attempted: number;
+  tasks_passed: number;
+  mean_score: number | null;
+}
+
+export interface BenchmarkData {
+  solvers: BenchmarkSolver[];
+  runs: BenchmarkRunSummary[];
 }
 
 export interface GenerateRequest {

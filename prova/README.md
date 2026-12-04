@@ -1,10 +1,15 @@
 # Prova - AI Coding Task Factory
 
-Prova automatically generates original coding problems, writes reference
-solutions, produces test cases, and **proves** each task is valid by executing
-the solution against the tests in a sandbox. It is the examiner for teams that
-evaluate AI coding agents: Prova writes the question paper, the answer key, and
-the marking scheme, then verifies the paper is fair before anyone sits the exam.
+Prova has two faces that share one verified task library and one sandbox.
+
+- **Teacher face** - generates original coding problems, writes reference
+  solutions, produces tests whose expected outputs are computed by execution
+  (never written by the model), and runs a 7-stage validation pipeline until a
+  task is provably Verified.
+- **Student face** - benchmarks solvers against those tasks blind: a solver
+  receives only the problem statement, constraints, examples and starter
+  signature, and the sandbox scores its code against the hidden tests.
+  pass@1, mean score and per-test failures all come from real executions.
 
 Built for the Innodata AI Hackathon 2026, Challenge 01 - Coding Task Factory.
 
@@ -19,54 +24,81 @@ npm install
 npm --prefix server install
 npm --prefix client install
 
-# development (server on :8787, client on :5173 with /api proxy)
-npm run dev
+cp .env.example .env        # then fill in the values you need (see table below)
+
+npm run build               # compiles server (tsc) and client (vite)
+npm start                   # whole product on one port, default 8080
 ```
 
-Open http://localhost:5173.
+Open http://localhost:8080 - landing page, auth, app and API all served by the
+one Express process. In development use `npm run dev` instead (API on :8080,
+Vite dev server on :5173 with an /api proxy).
 
-Optional: copy `.env.example` to `.env` (repo root or `server/`) and add an
-`OPENROUTER_API_KEY` and/or `GEMINI_API_KEY` to enable live generation. Without
-keys the app still works fully over the 12-task seed library; generation returns
-a clear error naming the missing key.
+## Environment variables
 
-## Production build
+| Variable | Required | Purpose |
+|---|---|---|
+| `PORT` | no | HTTP port, default 8080 |
+| `NODE_ENV` | no | `production` enables static client serving, CSP headers, secure cookies, CORS off |
+| `OPENROUTER_API_KEY` | one of the two | Primary LLM provider (generation + LLM solvers) |
+| `GEMINI_API_KEY` | one of the two | Fallback LLM provider |
+| `LLM_PRIMARY_MODEL` | no | Default `qwen/qwen3-coder:free` |
+| `LLM_FALLBACK_MODEL` | no | Default `gemini-2.0-flash` |
+| `JWT_SECRET` | yes in production | Session signing key; server exits without it in production. Dev generates an ephemeral key |
+| `SMTP_HOST` / `SMTP_USER` / `SMTP_PASS` / `MAIL_FROM` | no | Password-reset email. Without SMTP the forgot endpoint says so honestly; dev logs the reset link to the console |
+| `DEMO_EMAIL` / `DEMO_PASSWORD` | no | Creates the demo account at first boot and enables the demo sign-in buttons. Change them for public deployments |
+| `CLIENT_ORIGIN` | no | Allowed CORS origin in development, default `http://localhost:5173` |
+| `VITE_REPO_URL` | no | GitHub link in the landing footer (client build-time) |
 
-```bash
-npm run build      # compiles server (tsc) and client (vite)
-npm run start      # serves the API on PORT (default 8787)
-```
+Without any LLM key the app still works fully over the 12-task seed library;
+generation returns a clear error naming the missing key.
 
-Serve the `client/dist` folder with any static file server and route `/api` to
-the backend, or keep using the Vite dev proxy in development.
+## Demo credentials
 
-## The pipeline
+Set `DEMO_EMAIL` and `DEMO_PASSWORD` in `.env` before first boot (for example
+`demo@prova.dev` / `demo1234`). The landing page's "Try the demo" button and
+the sign-in page's "Use demo account" button sign in with one click. Change
+these values for any deployment reachable by others.
+
+## The validation pipeline (how generation works)
 
 Every generated task passes through seven stages:
 
-1. **Input** - topic (Arrays, Strings, Hashing, Sorting, Recursion, Dynamic
-   Programming, Graphs, Math), difficulty, language (Python), count (1-20).
-2. **Problem** - the LLM writes an original problem: statement, formats,
-   constraints, examples. Strict JSON, schema-validated.
-3. **Solution** - the LLM writes a reference Python program (stdin -> stdout).
-4. **Tests** - the LLM proposes 10 test *inputs* only. Expected outputs are
-   NEVER written by the model; they are computed by executing the reference
-   solution. The LLM proposes, execution disposes.
-5. **Sandbox validation** - every test runs in an isolated `python3` child
-   process (5s timeout, 64KB output cap, fresh temp dir, minimal env). Each
-   input runs twice; disagreement means non-deterministic and the task is
-   rejected. Up to 2 repair loops send failures back to the LLM.
-6. **Quality gates** - (a) anti-triviality: a deliberately naive LLM solution
-   must fail at least one test, proving the suite is strong; (b) duplicate
-   check: token-Jaccard similarity against every Verified task, rejected at
-   >= 0.85.
-7. **Packaging** - survivors are stored as a `TaskPackage` with the full
-   validation report and provenance (model, pipeline version, timestamp).
+1. **Generate problem** - topic, difficulty and language in; the LLM writes an
+   original problem: statement, formats, constraints, examples. Strict JSON,
+   schema-validated.
+2. **Generate solution** - the LLM writes a reference Python program
+   (stdin -> stdout).
+3. **Generate tests** - the LLM proposes 10 test *inputs* only.
+4. **Execute and compute outputs** - expected outputs are computed by running
+   the reference solution in the sandbox. The LLM proposes, execution disposes.
+5. **Determinism check** - every input runs twice; disagreement rejects the
+   task. Up to 2 repair loops send the LLM the failing test input, the
+   expected output, the actual output/error and the current solution code.
+6. **Anti-triviality gate** - a deliberately naive solution must fail at least
+   one test; plus a duplicate check (token-Jaccard >= 0.85 against Verified
+   tasks rejects).
+7. **Package and export** - survivors are stored as a `TaskPackage` with the
+   full validation report and provenance (model, pipeline version, timestamp).
 
 Statuses: **Verified**, **Failed**, **Duplicate** (plus **Generating** while a
 run is in flight).
 
-## Architecture
+## How evaluation works (blind solvers)
+
+- Solvers: **LLM solvers** (provider + model label; keys stay server-side),
+  the built-in offline **Naive solver**, and **Human (manual)** attempts from
+  the Monaco editor on a task page.
+- Anti-leak: solver-facing code gets the task only through
+  `strippedTaskView()`, which carries no reference solution and no test
+  records. `scripts/smoke.mjs` asserts this over the wire.
+- A run executes one task at a time, polling-friendly (GET status every 1s,
+  never rate-limited to a freeze), cancellable after the current task.
+  Score = testsPassed/testsTotal * 100; a task counts as passed only at 100%.
+- Benchmarks aggregates: per solver pass@1, mean score, mean duration and
+  per-topic means, all computed from stored results.
+
+## Project structure
 
 ```
 client/   React 18 + Vite + TypeScript + Tailwind + Framer Motion + Lucide
@@ -74,42 +106,50 @@ server/   Express + TypeScript (tsx dev, tsc build)
   src/pipeline/    orchestrator + stage modules (problem/solution/tests/naive/validator/qualityGates)
   src/llm/         provider adapter (OpenRouter primary, Gemini fallback) + prompts
   src/sandbox/     python child-process runner with timeout and output caps
-  src/store/       JSON file repository (atomic writes, write lock) + 12-task seed library
-  src/routes/      tasks, generate, evaluate, stats
+  src/store/       JSON stores (atomic writes, write lock) + versioned seed library
+  src/auth/        JWT cookie sessions, bcrypt hashing, auth middleware
+  src/evaluate/    solver view (anti-leak), solver codegen, evaluation engine
+  src/routes/      auth, tasks, generate, evaluate, evals, solvers, benchmarks, stats
+scripts/smoke.mjs   end-to-end smoke test against a running server
 ```
 
-Storage is a single `data/tasks.json` behind a repository module - swap it for
-a database later without touching business logic. The seed library is built on
-first boot by actually executing each reference solution to compute expected
-outputs; every seed ships Verified.
+Storage is JSON behind repository modules with atomic writes (temp file +
+rename); a corrupt store file is backed up to `.bak` and re-seeded rather than
+crashing. Swap it for a database later without touching business logic. The
+seed library (`server/src/seed/tasks.seed.json`, 12 Verified tasks) loads into
+the runtime store on first boot; runtime files under `data/` are gitignored.
 
-## Security notes
+## Scripts
 
-- API keys live only in server env vars; never logged, never sent to the client.
-- All request bodies and LLM responses are validated with Zod; unknown fields
-  stripped; 256KB body limit (50KB for submitted solutions).
-- Code execution spawns `python3`/`python` without a shell, args as an array,
-  code+input as files in a fresh temp dir (deleted after), minimal child env
-  (PATH, LANG), hard 5s timeout, 64KB stdout/stderr cap, 50KB code cap.
-  A production deployment should add container isolation on top of these
-  controls.
-- Security headers (nosniff, DENY framing, no-referrer), CORS restricted to
-  the dev origin, in-memory rate limits (60/min API, 10/min generate+evaluate).
-- Errors never leak stack traces; the client receives `{ error: string }`.
+| Command | What it does |
+|---|---|
+| `npm run dev` | API + Vite dev server with hot reload |
+| `npm run build` | Compile server (tsc) and build client (vite) |
+| `npm start` | Serve the full product (client + API) on one port |
+| `npm run selfcheck` | Exercise the sandbox runner, validation, determinism, similarity |
+| `node scripts/smoke.mjs` | End-to-end smoke test against a running server (`SMOKE_BASE_URL` to override the URL) |
 
-## Self check
+## Production notes
 
-```bash
-npm run selfcheck   # exercises the sandbox runner, validation, determinism, similarity
-```
+- One port: `npm run build && npm start` serves the built client with an SPA
+  fallback plus the API. Behind a reverse proxy, forward everything to this
+  port (no separate static host needed).
+- Security: CSP (Monaco blob workers and Google Fonts allowed), nosniff,
+  DENY framing, no-referrer, 1MB JSON body limit, Zod validation on all
+  bodies, bcrypt (cost 12) password hashing, httpOnly same-site JWT cookies,
+  rate limits (strict on POST creates, generous on polling), consistent
+  `{ error }` responses without stack traces.
+- The sandbox runs Python child processes with a hard timeout, output caps, a
+  fresh temp dir per run and no network; add container isolation on top for
+  hostile environments.
 
-## Demo script (under 3 minutes)
+## Honest limitations
 
-1. `npm run dev`, open http://localhost:5173 - Dashboard shows live stats.
-2. Library - browse the 12 verified seed tasks, open one, inspect its
-   validation report and test table.
-3. Task Detail - paste a wrong Python solution into "Evaluate a solution" and
-   watch it fail per-test.
-4. Generate - pick a topic, run 1 task, watch the pipeline stepper and event
-   log (requires an API key).
-5. Export any task or the whole library as JSON.
+- The sandbox and seed library are Python-first; other languages are not
+  executed.
+- Free-tier LLM endpoints are rate-limited, so large generation batches can
+  take minutes and occasionally fall back between providers.
+- The JSON store suits single-instance deployments; multi-instance or
+  high-concurrency use needs a database.
+- Password-reset email requires SMTP configuration; without it the reset flow
+  is honest about being unavailable rather than pretending to send mail.

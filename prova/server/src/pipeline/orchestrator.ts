@@ -78,6 +78,31 @@ function emit(run: GenerationRun, message: string) {
   if (run.events.length > 200) run.events.splice(0, run.events.length - 200);
 }
 
+function buildRepairFeedback(
+  reason: string,
+  detail:
+    | { failingInput: string; expected: string | null; actualOrError: string }
+    | undefined,
+  solutionCode: string
+): string {
+  if (!detail) return reason;
+  return [
+    `The current solution FAILED validation. Reason: ${reason}.`,
+    "",
+    "Failing test input (stdin):",
+    detail.failingInput || "(empty input)",
+    "",
+    detail.expected == null
+      ? "Expected output: (none - the solution itself errored or timed out)"
+      : `Expected output:\n${detail.expected}`,
+    "",
+    `Actual output or error:\n${detail.actualOrError}`,
+    "",
+    "Current solution code that produced this failure:",
+    solutionCode,
+  ].join("\n");
+}
+
 interface PackageArgs {
   id: string;
   draft: ProblemDraft;
@@ -97,6 +122,7 @@ interface PackageArgs {
   duplicateCheck: string;
   duplicateThreshold: number;
   duplicateScore: number;
+  createdBy: string | null;
 }
 
 function buildPackage(args: PackageArgs): TaskPackage {
@@ -131,6 +157,7 @@ function buildPackage(args: PackageArgs): TaskPackage {
       pipeline_version: "1.0",
       generated_at: now,
     },
+    created_by: args.createdBy,
   });
 }
 
@@ -145,7 +172,8 @@ async function saveFailedCandidate(
   outcome: { tests: TestCase[]; solvable: boolean; deterministic: boolean; failureReason: string | null },
   attempts: number,
   model: string,
-  failureReason: string
+  failureReason: string,
+  createdBy: string | null
 ) {
   const all = await repository.list();
   const id = nextTaskId(all);
@@ -185,6 +213,7 @@ async function saveFailedCandidate(
     antiTrivialCheck: "Skipped",
     duplicateCheck: "Skipped",
     duplicateThreshold: opts.duplicateThreshold,
+    createdBy,
   });
   await repository.save(pkg);
   emit(run, `${label}: ${id} FAILED - ${failureReason}`);
@@ -194,7 +223,8 @@ async function processCandidate(
   run: GenerationRun,
   body: GenerateRequest,
   opts: RunOptions,
-  index: number
+  index: number,
+  createdBy: string | null
 ): Promise<"Verified" | "Failed" | "Duplicate" | "error"> {
   const label = `candidate ${index + 1}/${run.requested}`;
 
@@ -228,7 +258,7 @@ async function processCandidate(
     emit(run, `${label}: solution generation failed - ${msg}`);
     await saveFailedCandidate(run, label, body, opts, draft, "", [], {
       tests: [], solvable: false, deterministic: false, failureReason: null,
-    }, 0, model, `solution generation failed: ${msg}`);
+    }, 0, model, `solution generation failed: ${msg}`, createdBy);
     return "Failed";
   }
 
@@ -250,7 +280,7 @@ async function processCandidate(
     emit(run, `${label}: test generation failed - ${msg}`);
     await saveFailedCandidate(run, label, body, opts, draft, solutionCode, [], {
       tests: [], solvable: false, deterministic: false, failureReason: null,
-    }, 1, model, `test generation failed: ${msg}`);
+    }, 1, model, `test generation failed: ${msg}`, createdBy);
     return "Failed";
   }
 
@@ -269,7 +299,18 @@ async function processCandidate(
     attempts++;
     emit(run, `${label}: repair attempt ${attempts - 1}/${opts.repairAttempts} - ${failureReason}`);
     try {
-      const repair = await generateSolution(draft, failureReason ?? undefined);
+      // B.4: the repair prompt carries the concrete failing test (input,
+      // expected, actual or error) plus the current solution, not a generic string.
+      const feedback = buildRepairFeedback(failureReason ?? "validation failed", outcome.failureDetail, solutionCode);
+      if (outcome.failureDetail) {
+        emit(
+          run,
+          `${label}: repair context - input "${outcome.failureDetail.failingInput.slice(0, 80)}"` +
+            `, expected ${outcome.failureDetail.expected == null ? "(solution errored)" : `"${outcome.failureDetail.expected.slice(0, 80)}"`}` +
+            `, got "${outcome.failureDetail.actualOrError.slice(0, 80)}"`
+        );
+      }
+      const repair = await generateSolution(draft, feedback);
       solutionCode = repair.data.code;
       emit(run, `${label}: repaired solution received, re-validating`);
       outcome = await validateSolution(
@@ -290,7 +331,7 @@ async function processCandidate(
   if (!outcome.solvable || !outcome.deterministic) {
     const reason = failureReason ?? "validation failed";
     emit(run, `${label}: validation failed - ${reason}`);
-    await saveFailedCandidate(run, label, body, opts, draft, solutionCode, testInputs, outcome, attempts, model, reason);
+    await saveFailedCandidate(run, label, body, opts, draft, solutionCode, testInputs, outcome, attempts, model, reason, createdBy);
     return "Failed";
   }
 
@@ -327,6 +368,7 @@ async function processCandidate(
     antiTrivialCheck: gates.antiTrivialCheck,
     duplicateCheck: gates.duplicateCheck,
     duplicateThreshold: opts.duplicateThreshold,
+    createdBy,
   });
   await repository.save(pkg);
 
@@ -349,7 +391,7 @@ async function processCandidate(
   return pkg.validation.status;
 }
 
-export function startRun(body: GenerateRequest, overrides?: Partial<RunOptions>): GenerationRun {
+export function startRun(body: GenerateRequest, overrides?: Partial<RunOptions>, createdBy: string | null = null): GenerationRun {
   const opts: RunOptions = { ...runOptionsFromSettings(), ...overrides };
   const run: GenerationRun = {
     run_id: `run_${randomUUID().slice(0, 8)}`,
@@ -382,7 +424,7 @@ export function startRun(body: GenerateRequest, overrides?: Partial<RunOptions>)
       }
       let status: "Verified" | "Failed" | "Duplicate" | "error" = "error";
       try {
-        status = await processCandidate(run, body, opts, i);
+        status = await processCandidate(run, body, opts, i, createdBy);
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
         emit(run, `candidate ${i + 1}: unexpected error - ${msg}`);

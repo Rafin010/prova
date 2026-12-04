@@ -5,6 +5,7 @@ import { ArrowLeft } from "lucide-react";
 import { api } from "../lib/api";
 import type { TaskPackage } from "../lib/types";
 import { EvaluateIDE } from "../components/EvaluateIDE";
+import { SolverPanel } from "../components/SolverPanel";
 import { StatusBadge } from "../components/StatusBadge";
 import { DifficultyBadge } from "../components/DifficultyBadge";
 import { ValidationReport } from "../components/ValidationReport";
@@ -176,6 +177,7 @@ export function TaskDetail() {
       </div>
 
       <EvaluateIDE task={task} />
+      <SolverPanel task={task} />
     </motion.div>
   );
 }

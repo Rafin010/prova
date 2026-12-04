@@ -3,12 +3,20 @@ import path from "node:path";
 import { z } from "zod";
 
 const envSchema = z.object({
-  PORT: z.coerce.number().int().positive().default(8787),
+  PORT: z.coerce.number().int().positive().default(8080),
+  NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
   OPENROUTER_API_KEY: z.string().optional().default(""),
   GEMINI_API_KEY: z.string().optional().default(""),
   LLM_PRIMARY_MODEL: z.string().default("qwen/qwen3-coder:free"),
   LLM_FALLBACK_MODEL: z.string().default("gemini-2.0-flash"),
   CLIENT_ORIGIN: z.string().optional().default("http://localhost:5173"),
+  JWT_SECRET: z.string().optional().default(""),
+  SMTP_HOST: z.string().optional().default(""),
+  SMTP_USER: z.string().optional().default(""),
+  SMTP_PASS: z.string().optional().default(""),
+  MAIL_FROM: z.string().optional().default(""),
+  DEMO_EMAIL: z.string().optional().default(""),
+  DEMO_PASSWORD: z.string().optional().default(""),
 });
 
 export type Config = z.infer<typeof envSchema>;
@@ -36,7 +44,13 @@ function load(): Config {
   if (!parsed.success) {
     throw new Error(`Invalid environment configuration: ${parsed.error.message}`);
   }
-  return parsed.data;
+  const cfg = parsed.data;
+  // Dev convenience: without a configured secret, sign sessions with an
+  // ephemeral per-boot key. Production refuses to start (auth/middleware).
+  if (!cfg.JWT_SECRET) {
+    cfg.JWT_SECRET = `dev_${Math.random().toString(36).slice(2)}${Math.random().toString(36).slice(2)}`;
+  }
+  return cfg;
 }
 
 export const config: Config = load();

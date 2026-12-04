@@ -5,12 +5,19 @@ import { Sidebar } from "./components/Sidebar";
 import { Topbar } from "./components/Topbar";
 import { ToastProvider } from "./components/Toast";
 import { ErrorBoundary } from "./components/ErrorBoundary";
+import { ProtectedRoute } from "./components/ProtectedRoute";
+import { AuthProvider } from "./lib/auth";
 import { api } from "./lib/api";
+import { Landing } from "./pages/Landing";
+import { SignIn, SignUp, Forgot, Reset } from "./pages/Auth";
 import { Dashboard } from "./pages/Dashboard";
 import { Generate } from "./pages/Generate";
 import { TaskDetail } from "./pages/TaskDetail";
 import { Library } from "./pages/Library";
 import { Settings } from "./pages/Settings";
+import { Solvers } from "./pages/Solvers";
+import { Benchmarks } from "./pages/Benchmarks";
+import { RunDetail } from "./pages/RunDetail";
 
 const COLLAPSE_KEY = "prova-sidebar-collapsed";
 
@@ -95,11 +102,14 @@ function Shell() {
                 transition={{ duration: 0.18, ease: "easeOut" }}
               >
                 <Routes location={location}>
-                  <Route path="/" element={<Dashboard />} />
-                  <Route path="/generate" element={<Generate />} />
-                  <Route path="/tasks/:id" element={<TaskDetail />} />
-                  <Route path="/library" element={<Library />} />
-                  <Route path="/settings" element={<Settings />} />
+                  <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+                  <Route path="/generate" element={<ProtectedRoute><Generate /></ProtectedRoute>} />
+                  <Route path="/tasks/:id" element={<ProtectedRoute><TaskDetail /></ProtectedRoute>} />
+                  <Route path="/library" element={<ProtectedRoute><Library /></ProtectedRoute>} />
+                  <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
+                  <Route path="/solvers" element={<ProtectedRoute><Solvers /></ProtectedRoute>} />
+                  <Route path="/benchmarks" element={<ProtectedRoute><Benchmarks /></ProtectedRoute>} />
+                  <Route path="/benchmarks/:id" element={<ProtectedRoute><RunDetail /></ProtectedRoute>} />
                   <Route path="*" element={<Dashboard />} />
                 </Routes>
               </motion.div>
@@ -116,7 +126,18 @@ export default function App() {
     <MotionConfig reducedMotion="user">
       <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <ToastProvider>
-          <Shell />
+          <AuthProvider>
+            <Routes>
+              {/* public routes */}
+              <Route path="/" element={<Landing />} />
+              <Route path="/signin" element={<SignIn />} />
+              <Route path="/signup" element={<SignUp />} />
+              <Route path="/forgot" element={<Forgot />} />
+              <Route path="/reset/:token" element={<Reset />} />
+              {/* authenticated app shell */}
+              <Route path="/*" element={<Shell />} />
+            </Routes>
+          </AuthProvider>
         </ToastProvider>
       </BrowserRouter>
     </MotionConfig>

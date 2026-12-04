@@ -4,11 +4,7 @@ import { fileURLToPath } from "node:url";
 import {
   taskPackageSchema,
   type TaskPackage,
-  type TestCase,
 } from "../schemas.js";
-import { SEED_SPECS } from "./seed.js";
-import { runPython } from "../sandbox/runner.js";
-import { normalizeOutput } from "../pipeline/validator.js";
 import { logger } from "../utils/logger.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -28,6 +24,19 @@ function dataDir(): string {
 const DATA_DIR = dataDir();
 const STORE_PATH = path.join(DATA_DIR, "tasks.json");
 const TMP_PATH = path.join(DATA_DIR, "tasks.tmp");
+// B.7: one versioned seed file ships with the source; runtime writes stay in data/.
+// Works both from src (tsx dev) and from the compiled dist tree.
+function seedPath(): string {
+  const candidates = [
+    path.resolve(__dirname, "..", "seed", "tasks.seed.json"),
+    path.resolve(__dirname, "..", "..", "src", "seed", "tasks.seed.json"),
+    path.resolve(process.cwd(), "server", "src", "seed", "tasks.seed.json"),
+  ];
+  for (const c of candidates) {
+    if (fs.existsSync(c)) return c;
+  }
+  return candidates[0];
+}
 
 let writeQueue: Promise<void> = Promise.resolve();
 
@@ -40,6 +49,12 @@ function withLock<T>(fn: () => Promise<T>): Promise<T> {
   return run;
 }
 
+function loadSeedTasks(): TaskPackage[] {
+  const raw = JSON.parse(fs.readFileSync(seedPath(), "utf8"));
+  const arr = Array.isArray(raw) ? raw : raw.tasks;
+  return (arr as TaskPackage[]).map((t) => taskPackageSchema.parse(t));
+}
+
 function readAll(): TaskPackage[] {
   if (!fs.existsSync(STORE_PATH)) return [];
   try {
@@ -47,7 +62,14 @@ function readAll(): TaskPackage[] {
     const arr = Array.isArray(raw) ? raw : raw.tasks;
     return (arr ?? []).map((t: unknown) => taskPackageSchema.parse(t));
   } catch (err) {
-    logger.error("Failed to read task store, starting empty", err);
+    // G.6: a corrupt store is backed up and re-seeded instead of crashing.
+    const bak = STORE_PATH + ".bak";
+    try {
+      fs.copyFileSync(STORE_PATH, bak);
+      logger.error("Corrupt task store backed up to " + bak, err);
+    } catch (copyErr) {
+      logger.error("Failed to back up corrupt task store", copyErr);
+    }
     return [];
   }
 }
@@ -69,65 +91,11 @@ export function nextTaskId(tasks: TaskPackage[]): string {
   return `prova_${String(max + 1).padStart(4, "0")}`;
 }
 
-async function buildSeedTask(spec: (typeof SEED_SPECS)[number], seq: number): Promise<TaskPackage> {
-  const tests: TestCase[] = [];
-  for (const tc of spec.tests) {
-    const res = await runPython(spec.reference_solution, tc.input);
-    const stdout = normalizeOutput(res.stdout);
-    const ok = res.exitCode === 0 && !res.timedOut;
-    tests.push({
-      input: tc.input,
-      expected: stdout,
-      actual: stdout,
-      passed: ok,
-      edge_case: tc.edge_case,
-    });
-  }
-  const passedCount = tests.filter((t) => t.passed === true).length;
-  const allPass = passedCount === tests.length;
-  const now = new Date().toISOString();
-  return taskPackageSchema.parse({
-    id: `prova_${String(seq).padStart(4, "0")}`,
-    title: spec.title,
-    topic: spec.topic,
-    difficulty: spec.difficulty,
-    language: "Python",
-    statement: spec.statement,
-    input_format: spec.input_format,
-    output_format: spec.output_format,
-    constraints: spec.constraints,
-    examples: spec.examples,
-    reference_solution: spec.reference_solution,
-    tests,
-    validation: {
-      solvable: allPass,
-      tests_passed: passedCount,
-      tests_total: tests.length,
-      deterministic: true,
-      anti_trivial_passed: true,
-      duplicate_score: 0,
-      status: allPass ? "Verified" : "Failed",
-      failure_reason: allPass ? null : "seed solution failed on its own tests",
-      attempts: 1,
-      validated_at: now,
-    },
-    provenance: {
-      model: "seed-library",
-      pipeline_version: "1.0",
-      generated_at: now,
-    },
-  });
-}
-
 async function ensureSeeded(): Promise<void> {
   const existing = readAll();
   if (existing.length > 0) return;
-  logger.info("Store empty - building 12 seed tasks (executing solutions to compute expected outputs)...");
-  const seeds: TaskPackage[] = [];
-  for (let i = 0; i < SEED_SPECS.length; i++) {
-    seeds.push(await buildSeedTask(SEED_SPECS[i], i + 1));
-    logger.info(`Seed ${i + 1}/${SEED_SPECS.length}: ${SEED_SPECS[i].title}`);
-  }
+  const seeds = loadSeedTasks();
+  logger.info(`Store empty - loading ${seeds.length} seed tasks from the versioned seed file.`);
   await withLock(() => writeAll(seeds));
   logger.info("Seed library ready.");
 }

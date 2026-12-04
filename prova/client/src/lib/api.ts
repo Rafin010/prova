@@ -1,15 +1,21 @@
 import type {
   AppSettings,
+  BenchmarkData,
   CodeDiagnostic,
   EvalLogRecord,
+  EvalRunRecord,
   EngineStatus,
   EvaluateResult,
   GenerateRequest,
   GenerationRun,
+  PublicStats,
   RunSummary,
+  Solver,
+  SolverProvider,
   Stats,
   TaskListItem,
   TaskPackage,
+  User,
 } from "./types";
 
 export class ApiRequestError extends Error {
@@ -22,6 +28,7 @@ export class ApiRequestError extends Error {
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, {
+    credentials: "same-origin",
     headers: { "Content-Type": "application/json" },
     ...init,
   });
@@ -43,6 +50,7 @@ export interface TaskQuery {
   difficulty?: string;
   status?: string;
   search?: string;
+  mine?: boolean;
   limit?: number;
   offset?: number;
 }
@@ -54,6 +62,7 @@ export const api = {
     if (q.difficulty) params.set("difficulty", q.difficulty);
     if (q.status) params.set("status", q.status);
     if (q.search) params.set("search", q.search);
+    if (q.mine) params.set("mine", "1");
     if (q.limit != null) params.set("limit", String(q.limit));
     if (q.offset != null) params.set("offset", String(q.offset));
     const qs = params.toString();
@@ -116,4 +125,79 @@ export const api = {
 
   exportTaskUrl: (id: string) => `/api/tasks/${id}/export`,
   exportLibraryUrl: "/api/export/library",
+
+  // ---- auth ----
+  signup: (body: { name: string; email: string; password: string }) =>
+    request<{ user: User }>("/api/auth/signup", { method: "POST", body: JSON.stringify(body) }),
+
+  signin: (body: { email: string; password: string }) =>
+    request<{ user: User }>("/api/auth/signin", { method: "POST", body: JSON.stringify(body) }),
+
+  demoSignin: () => request<{ user: User }>("/api/auth/demo", { method: "POST" }),
+
+  signout: () => request<{ ok: boolean }>("/api/auth/signout", { method: "POST" }),
+
+  me: () => request<{ user: User | null }>("/api/auth/me"),
+
+  updateProfile: (body: { name: string }) =>
+    request<{ user: User }>("/api/auth/profile", { method: "PUT", body: JSON.stringify(body) }),
+
+  changePassword: (body: { currentPassword: string; newPassword: string }) =>
+    request<{ ok: boolean }>("/api/auth/change-password", { method: "POST", body: JSON.stringify(body) }),
+
+  deleteAccount: (confirm: string) =>
+    request<{ ok: boolean }>("/api/auth/delete-account", { method: "POST", body: JSON.stringify({ confirm }) }),
+
+  forgotPassword: (email: string) =>
+    request<{ ok: boolean; emailSent: boolean; message?: string }>("/api/auth/forgot", {
+      method: "POST",
+      body: JSON.stringify({ email }),
+    }),
+
+  resetPassword: (token: string, password: string) =>
+    request<{ ok: boolean }>(`/api/auth/reset/${token}`, {
+      method: "POST",
+      body: JSON.stringify({ password }),
+    }),
+
+  // ---- landing ----
+  publicStats: () => request<PublicStats>("/api/stats/public"),
+
+  // ---- Student face ----
+  listSolvers: () => request<Solver[]>("/api/solvers"),
+
+  listSolverProviders: () =>
+    request<{ providers: SolverProvider[] }>("/api/solvers/providers"),
+
+  createSolver: (body: { name: string; provider: string; model: string }) =>
+    request<Solver>("/api/solvers", { method: "POST", body: JSON.stringify(body) }),
+
+  renameSolver: (id: string, name: string) =>
+    request<Solver>(`/api/solvers/${id}`, { method: "PATCH", body: JSON.stringify({ name }) }),
+
+  deleteSolver: (id: string) =>
+    request<{ ok: boolean }>(`/api/solvers/${id}`, { method: "DELETE" }),
+
+  startEvalRun: (body: { solverId: string; taskIds: string[] }) =>
+    request<EvalRunRecord>("/api/evals", { method: "POST", body: JSON.stringify(body) }),
+
+  listEvalRuns: () => request<EvalRunRecord[]>("/api/evals"),
+
+  getEvalRun: (id: string) => request<EvalRunRecord>(`/api/evals/${id}`),
+
+  cancelEvalRun: (id: string) =>
+    request<{ cancelling: boolean }>(`/api/evals/${id}/cancel`, { method: "POST" }),
+
+  runManual: (taskId: string, code: string) =>
+    request<{
+      run_id: string;
+      status: "passed" | "failed" | "error";
+      tests_passed: number;
+      tests_total: number;
+      score: number;
+      duration_ms: number;
+      first_failure: { input: string; expected: string; actualOrError: string } | null;
+    }>("/api/evals/manual", { method: "POST", body: JSON.stringify({ taskId, code }) }),
+
+  benchmarks: () => request<BenchmarkData>("/api/benchmarks"),
 };

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Pause, Trash2, Play, FileCode2 } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Pause, Trash2, Play, FileCode2, Loader2, Trophy } from "lucide-react";
 import { api } from "../lib/api";
 import type { EvalLogRecord, TaskPackage } from "../lib/types";
 import { cx } from "../lib/utils";
@@ -114,6 +115,15 @@ export function EvaluateIDE({ task }: { task: TaskPackage }) {
   const [runtimeError, setRuntimeError] = useState<{ line: number; message: string } | null>(null);
   // per-task code survives navigating between tasks
   const codeMap = useRef<Map<string, string>>(new Map());
+  // C.2(c): result of the benchmarked human attempt (POST /api/evals/manual)
+  const [manualBusy, setManualBusy] = useState(false);
+  const [manualResult, setManualResult] = useState<{
+    run_id: string;
+    status: string;
+    tests_passed: number;
+    tests_total: number;
+    score: number;
+  } | null>(null);
   const { toast } = useToast();
 
   const run = useCallback(
@@ -183,6 +193,29 @@ export function EvaluateIDE({ task }: { task: TaskPackage }) {
     }
   }, [record]);
 
+  // C.2(c): run the current code against the hidden tests as a benchmarked
+  // "Human (manual)" attempt. Scores are computed from real executions.
+  const runManual = useCallback(async () => {
+    const code = codeMap.current.get(task.id) ?? task.reference_solution;
+    if (!code.trim()) {
+      toast("error", "Write some code first");
+      return;
+    }
+    setManualBusy(true);
+    try {
+      const res = await api.runManual(task.id, code);
+      setManualResult(res);
+      toast(
+        res.status === "passed" ? "success" : "info",
+        `Benchmarked: ${res.tests_passed}/${res.tests_total} tests (${res.score}%). Recorded as Human (manual).`
+      );
+    } catch (e) {
+      toast("error", e instanceof Error ? e.message : "Could not run the benchmarked attempt");
+    } finally {
+      setManualBusy(false);
+    }
+  }, [task.id, task.reference_solution, toast]);
+
   const finished = record != null && record.status !== "running";
   const passedCount = record?.tests.filter((t) => t.passed).length ?? 0;
   const failedTests = record?.tests.filter((t) => !t.passed) ?? [];
@@ -200,6 +233,33 @@ export function EvaluateIDE({ task }: { task: TaskPackage }) {
           <img src="/lang-python.svg" alt="" className="h-3.5 w-3.5" draggable={false} />
           Python
         </span>
+        <div className="ml-auto flex items-center gap-2.5">
+          {manualResult && (
+            <span className="flex items-center gap-1.5 text-[12.5px] text-muted">
+              Human attempt:
+              <span
+                className={cx(
+                  "rounded-full px-2 py-0.5 font-mono text-[12px] font-medium",
+                  manualResult.status === "passed" ? "bg-success/12 text-success" : "bg-warning/12 text-warning"
+                )}
+              >
+                {manualResult.tests_passed}/{manualResult.tests_total} - {manualResult.score}%
+              </span>
+              <Link to={`/benchmarks/${manualResult.run_id}`} className="text-primary hover:text-primary-hover">
+                View run
+              </Link>
+            </span>
+          )}
+          <button
+            onClick={() => void runManual()}
+            disabled={manualBusy || running}
+            className="btn-ghost shrink-0 px-3 py-1.5 text-[12.5px]"
+            title="Run this code against the hidden tests as a benchmarked Human (manual) attempt"
+          >
+            {manualBusy ? <Loader2 size={14} className="animate-spin" /> : <Trophy size={14} />}
+            Benchmark me
+          </button>
+        </div>
       </div>
 
       {/* editor + console */}
