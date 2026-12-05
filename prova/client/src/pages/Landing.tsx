@@ -1,41 +1,25 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import {
-  Check,
-  ChevronDown,
-  ShieldCheck,
-  FlaskConical,
-  GraduationCap,
-  Presentation,
-  Bot,
-  Sparkles,
-  Copy,
-  Search,
-  Play,
-  BadgeCheck,
   ArrowRight,
+  Bot,
+  Check,
+  CopyCheck,
+  Menu,
+  Play,
+  Presentation,
+  Repeat2,
+  GraduationCap,
+  X,
 } from "lucide-react";
 import { api } from "../lib/api";
-import { Reveal } from "../components/Reveal";
 import { useAuth } from "../lib/auth";
-
-// Same canonical list the generation form uses (components/GenerateForm.tsx);
-// the marks are the official language SVGs shipped in client/public.
-const LANGUAGES: Array<{ name: string; file: string }> = [
-  { name: "Python", file: "python" },
-  { name: "JavaScript", file: "javascript" },
-  { name: "TypeScript", file: "typescript" },
-  { name: "Java", file: "openjdk" },
-  { name: "C", file: "c" },
-  { name: "C++", file: "cplusplus" },
-  { name: "C#", file: "csharp" },
-  { name: "Go", file: "go" },
-  { name: "Rust", file: "rust" },
-  { name: "Kotlin", file: "kotlin" },
-  { name: "Swift", file: "swift" },
-  { name: "Ruby", file: "ruby" },
-  { name: "PHP", file: "php" },
-];
+import { LandingReveal } from "../components/landing/LandingReveal";
+import { HeroConsole } from "../components/landing/HeroConsole";
+import { Pipeline } from "../components/landing/Pipeline";
+import { SolverMatrix } from "../components/landing/SolverMatrix";
+import { BotIcon, CopyCheckIcon, ShieldIcon, TerminalIcon } from "../components/landing/icons";
+import "../styles/landing.css";
 
 interface PublicStats {
   verified_tasks: number;
@@ -44,12 +28,37 @@ interface PublicStats {
   mean_validation_pass_rate: number;
 }
 
-// Official Prova mark (client/public/prova-logo.png). Rendered at natural
-// aspect ratio; h-10 keeps it prominent in the navbar.
-function Logo({ className = "h-10" }: { className?: string }) {
+// Marks are the official language SVGs shipped in client/public. Python is the
+// only runtime that executes in the sandbox today, so it carries the live tag.
+const LANGUAGES: Array<{ name: string; file: string; live?: boolean }> = [
+  { name: "Python", file: "python", live: true },
+  { name: "C++", file: "cplusplus" },
+  { name: "C#", file: "csharp" },
+  { name: "Go", file: "go" },
+  { name: "Rust", file: "rust" },
+  { name: "Kotlin", file: "kotlin" },
+  { name: "Swift", file: "swift" },
+  { name: "Ruby", file: "ruby" },
+  { name: "JavaScript", file: "javascript" },
+  { name: "TypeScript", file: "typescript" },
+  { name: "Java", file: "openjdk" },
+  { name: "C", file: "c" },
+  { name: "PHP", file: "php" },
+];
+
+const NAV_LINKS = [
+  { href: "#how-it-works", label: "How It Works" },
+  { href: "#for-teachers", label: "For Teachers" },
+  { href: "#for-students", label: "For Students" },
+  { href: "#solver-lab", label: "Solver Lab" },
+];
+
+const rise = (i: number) => ({ "--i": i }) as CSSProperties;
+
+function Mark() {
   return (
-    <Link to="/" className="flex shrink-0 items-center" aria-label="Prova home">
-      <img src="/prova-logo.png" alt="Prova" className={`w-auto object-contain ${className}`} draggable={false} />
+    <Link to="/" className="lp-mark" aria-label="Prova home">
+      <img src="/prova-logo-trim.png" alt="" className="lp-mark__logo" draggable={false} />
     </Link>
   );
 }
@@ -60,7 +69,7 @@ export function Landing() {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
-  // If the API fails, the chips simply do not render - never invent numbers.
+  // If the API fails the metrics bar is simply absent. No invented numbers.
   useEffect(() => {
     api
       .publicStats()
@@ -69,443 +78,630 @@ export function Landing() {
   }, []);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 8);
+    const onScroll = () => setScrolled(window.scrollY > 4);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  const navLinks = [
-    { href: "#how-it-works", label: "How It Works" },
-    { href: "#two-faces", label: "For Teachers" },
-    { href: "#two-faces", label: "For Students" },
-    { href: "#solver-lab", label: "Solver Lab" },
-  ];
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
+
+  const metrics = stats
+    ? [
+        { value: stats.verified_tasks.toLocaleString(), label: "Verified tasks" },
+        { value: String(stats.topics), label: "Topics covered" },
+        { value: stats.benchmark_runs.toLocaleString(), label: "Benchmark runs" },
+        {
+          value: `${Number.isInteger(stats.mean_validation_pass_rate)
+            ? stats.mean_validation_pass_rate
+            : stats.mean_validation_pass_rate.toFixed(1)}%`,
+          label: "Verified rate",
+        },
+      ]
+    : [];
 
   return (
-    <div className="min-h-screen bg-canvas text-body">
-      {/* 4.1 sticky header: frosted-glass navbar over the page */}
-      <header
-        className={`sticky top-0 z-30 border-b bg-white/65 backdrop-blur-xl transition-all duration-200 ${
-          scrolled ? "border-line shadow-card" : "border-white/60"
-        }`}
+    <div className="lp-root">
+      <a
+        href="#main"
+        style={{
+          position: "absolute",
+          left: -9999,
+          top: 0,
+          zIndex: 100,
+        }}
+        onFocus={(e) => {
+          e.currentTarget.style.left = "16px";
+          e.currentTarget.style.top = "12px";
+          e.currentTarget.style.padding = "8px 12px";
+          e.currentTarget.style.background = "#fff";
+          e.currentTarget.style.border = "1px solid #e5e7eb";
+          e.currentTarget.style.borderRadius = "6px";
+        }}
+        onBlur={(e) => {
+          e.currentTarget.style.left = "-9999px";
+        }}
       >
-        <div className={`mx-auto flex max-w-content items-center justify-between px-4 transition-all duration-200 md:px-7 ${scrolled ? "h-14" : "h-16"}`}>
-          <Logo className={scrolled ? "h-9" : "h-10"} />
-          <nav className="hidden items-center gap-7 md:flex" aria-label="Main">
-            {navLinks.map((l) => (
-              <a key={l.label} href={l.href} className="text-[13.5px] font-medium text-body transition-colors duration-150 hover:text-primary">
+        Skip to content
+      </a>
+
+      <header className="lp-nav" data-scrolled={scrolled}>
+        <div className="lp-nav__inner">
+          <Mark />
+
+          <nav className="lp-nav__links" aria-label="Main">
+            {NAV_LINKS.map((l) => (
+              <a key={l.label} href={l.href} className="lp-nav__link">
                 {l.label}
               </a>
             ))}
           </nav>
-          <div className="hidden items-center gap-2.5 md:flex">
+
+          <div className="lp-nav__actions">
             {user ? (
-              <Link to={user.role === "STUDENT" ? "/student" : "/teacher"} className="btn-primary">
+              <Link to={user.role === "STUDENT" ? "/student" : "/teacher"} className="lp-btn lp-btn--primary lp-btn--sm">
                 Open dashboard
+                <ArrowRight size={13} strokeWidth={2} aria-hidden="true" />
               </Link>
             ) : (
               <>
-                <Link to="/signin" className="btn-ghost">Log In</Link>
-                <Link to="/signup?role=student" className="btn-primary">Get Started</Link>
+                <Link to="/signin" className="lp-btn lp-btn--ghost">
+                  Log In
+                </Link>
+                <Link to="/signup?role=student" className="lp-btn lp-btn--primary lp-btn--sm">
+                  Get Started
+                </Link>
               </>
             )}
           </div>
-          {/* mobile */}
+
           <button
-            className="flex h-9 w-9 items-center justify-center rounded-control border border-line md:hidden"
+            type="button"
+            className="lp-nav__burger"
             onClick={() => setMenuOpen((v) => !v)}
-            aria-label="Toggle menu"
+            aria-label={menuOpen ? "Close menu" : "Open menu"}
             aria-expanded={menuOpen}
+            aria-controls="lp-mobile-menu"
           >
-            {menuOpen ? <ChevronDown size={16} className="rotate-180" /> : <ChevronDown size={16} />}
+            {menuOpen ? <X size={17} /> : <Menu size={17} />}
           </button>
         </div>
+
         {menuOpen && (
-          <div className="border-t border-white/60 bg-white/80 px-4 py-3 backdrop-blur-xl md:hidden">
-            {navLinks.map((l) => (
-              <a
-                key={l.label}
-                href={l.href}
-                onClick={() => setMenuOpen(false)}
-                className="block py-2 text-[14px] font-medium text-body"
-              >
+          <div className="lp-nav__sheet" id="lp-mobile-menu">
+            {NAV_LINKS.map((l) => (
+              <a key={l.label} href={l.href} onClick={() => setMenuOpen(false)}>
                 {l.label}
               </a>
             ))}
-            <div className="mt-2 flex gap-2">
-              <Link to="/signin" className="btn-ghost flex-1">Log In</Link>
-              <Link to="/signup?role=student" className="btn-primary flex-1">Get Started</Link>
+            <div className="lp-nav__sheet-cta">
+              {user ? (
+                <Link
+                  to={user.role === "STUDENT" ? "/student" : "/teacher"}
+                  className="lp-btn lp-btn--primary"
+                  onClick={() => setMenuOpen(false)}
+                >
+                  Open dashboard
+                </Link>
+              ) : (
+                <>
+                  <Link to="/signin" className="lp-btn lp-btn--secondary" onClick={() => setMenuOpen(false)}>
+                    Log In
+                  </Link>
+                  <Link
+                    to="/signup?role=student"
+                    className="lp-btn lp-btn--primary"
+                    onClick={() => setMenuOpen(false)}
+                  >
+                    Get Started
+                  </Link>
+                </>
+              )}
             </div>
           </div>
         )}
       </header>
 
-      {/* 4.2 hero */}
-      <section className="mx-auto grid max-w-content items-center gap-10 px-4 py-14 md:grid-cols-2 md:py-20 md:px-7">
-        <Reveal>
-          {/* official logo, presented large on a custom card */}
-          <div className="glass inline-flex items-center gap-3.5 rounded-card px-4 py-3 shadow-card">
-            <img
-              src="/prova-icon.webp"
-              alt="Prova logo"
-              className="h-14 w-14 object-contain md:h-16 md:w-16"
-              draggable={false}
-            />
-            <div>
-              <p className="text-[19px] font-semibold tracking-tight text-ink">Prova</p>
-              <p className="text-[12px] text-muted">AI Coding Task Factory</p>
-            </div>
-          </div>
-          <h1 className="mt-5 text-[34px] font-semibold leading-[1.15] tracking-tight text-ink md:text-[42px]">
-            Coding tasks that prove themselves.
-          </h1>
-          <p className="mt-4 max-w-lg text-[15px] leading-relaxed text-muted">
-            Prova generates original coding challenges, writes the reference solution, computes every expected output by
-            real execution, and then benchmarks Human, LLM and Naive solvers against the result.
-          </p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Link to="/signup?role=teacher" className="btn-primary">
-              <Presentation size={15} />
-              Start as a Teacher
-            </Link>
-            <Link to="/signup?role=student" className="btn-ghost">
-              <GraduationCap size={15} />
-              Try as a Student
-            </Link>
-          </div>
-          {stats && (
-            <div className="mt-7 flex flex-wrap gap-2.5">
-              <span className="rounded-control border border-line bg-white px-3 py-1.5 text-[12.5px] font-medium text-body">
-                {stats.verified_tasks} verified tasks
-              </span>
-              <span className="rounded-control border border-line bg-white px-3 py-1.5 text-[12.5px] font-medium text-body">
-                {stats.topics} topics
-              </span>
-              <span className="rounded-control border border-line bg-white px-3 py-1.5 text-[12.5px] font-medium text-body">
-                {stats.benchmark_runs} solver benchmark runs
-              </span>
-            </div>
-          )}
-        </Reveal>
+      <main id="main">
+        {/* ------------------------------------------------------------- hero */}
+        <section className="lp-hero">
+          <div className="lp-container lp-hero__grid">
+            <div className="lp-hero__copy">
+              <h1 className="lp-h1 lp-rise" style={rise(0)}>
+                Coding tasks that prove themselves.
+              </h1>
 
-        <Reveal delayMs={120}>
-          {/* real product visual: a task card and its validation report */}
-          <div className="space-y-3.5">
-            <div className="glass p-5">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="text-[11px] uppercase tracking-wider text-muted">Task</p>
-                  <h3 className="mt-1 text-[15px] font-semibold text-ink">Prime Check and Divisor List</h3>
+              <p className="lp-hero__sub lp-rise" style={rise(1)}>
+                An original challenge, a reference solution, ten tests executed in a real sandbox, and a benchmark
+                against human, LLM and naive solvers. No task ships without a passing run.
+              </p>
+
+              <div className="lp-hero__cta lp-rise" style={rise(2)}>
+                <Link to="/signup?role=teacher" className="lp-btn lp-btn--primary">
+                  <Presentation size={15} strokeWidth={1.8} aria-hidden="true" />
+                  Start as a Teacher
+                </Link>
+                <Link to="/signup?role=student" className="lp-btn lp-btn--secondary">
+                  <GraduationCap size={15} strokeWidth={1.8} aria-hidden="true" />
+                  Try as a Student
+                </Link>
+              </div>
+
+              {metrics.length > 0 && (
+                <div className="lp-metrics lp-rise" style={rise(3)}>
+                  {metrics.map((m) => (
+                    <div className="lp-metric" key={m.label}>
+                      <span className="lp-metric__value">{m.value}</span>
+                      <span className="lp-metric__label">{m.label}</span>
+                    </div>
+                  ))}
                 </div>
-                <span className="inline-flex items-center gap-1 rounded-full bg-primary-soft px-2.5 py-1 text-[11.5px] font-semibold text-primary">
-                  <Check size={12} strokeWidth={3} />
-                  Verified
-                </span>
-              </div>
-              <div className="mt-3 flex flex-wrap gap-2 text-[11.5px] text-muted">
-                <span className="rounded-full border border-line px-2 py-0.5">Medium</span>
-                <span className="rounded-full border border-line px-2 py-0.5">Math</span>
-                <span className="rounded-full border border-line px-2 py-0.5">Python</span>
-              </div>
-              <div className="mt-4 rounded-control border border-line bg-canvas p-3 font-mono text-[11.5px] leading-relaxed text-body">
-                <p className="text-muted"># test 7 of 10</p>
-                <p>input: 100</p>
-                <p>expected: 1 2 4 5 10 20 25 50 100</p>
-                <p className="text-success">actual: 1 2 4 5 10 20 25 50 100 - PASS</p>
-              </div>
+              )}
             </div>
-            <div className="glass p-5">
-              <p className="text-[11px] uppercase tracking-wider text-muted">Validation report</p>
-              <ul className="mt-2.5 space-y-2 text-[13px]">
-                {[
-                  { label: "Solvable by execution", icon: Play },
-                  { label: "Deterministic (ran twice)", icon: ShieldCheck },
-                  { label: "Naive solution fails", icon: Bot },
-                  { label: "No duplicates", icon: Copy },
-                ].map((r) => (
-                  <li key={r.label} className="flex items-center gap-2">
-                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary-soft text-primary">
-                      <Check size={11} strokeWidth={3} />
-                    </span>
-                    <r.icon size={13} className="text-muted" />
-                    <span className="text-body">{r.label}</span>
-                  </li>
-                ))}
-              </ul>
+
+            <div className="lp-hero__aside lp-rise" style={rise(2)}>
+              <HeroConsole />
             </div>
           </div>
-        </Reveal>
-      </section>
+        </section>
 
-      {/* 4.3 trust strip */}
-      <section className="border-y border-line bg-white">
-        <div className="mx-auto flex max-w-content flex-wrap items-center justify-center gap-x-8 gap-y-2 px-4 py-4 text-[13px] font-medium text-body md:px-7">
-          <span className="inline-flex items-center gap-2">
-            <Play size={13} className="text-primary" /> Every task executed
-          </span>
-          <span className="inline-flex items-center gap-2">
-            <BadgeCheck size={13} className="text-primary" /> 100 percent test pass required
-          </span>
-          <span className="inline-flex items-center gap-2">
-            <Bot size={13} className="text-primary" /> Naive-solution tested
-          </span>
-          <span className="inline-flex items-center gap-2">
-            <Search size={13} className="text-primary" /> Duplicate checked
-          </span>
-        </div>
-      </section>
-
-      {/* languages: official marks on custom cards, scrolling right to left,
-          pausing on hover, static under prefers-reduced-motion */}
-      <section className="border-b border-line bg-white py-12">
-        <div className="mx-auto max-w-content px-4 md:px-7">
-          <Reveal className="text-center">
-            <h2 className="text-[22px] font-semibold tracking-tight text-ink md:text-[26px]">
-              Every language your class speaks.
-            </h2>
-            <p className="mx-auto mt-2 max-w-xl text-[13.5px] leading-relaxed text-muted">
-              Problems, solutions and tests are authored per language with each language's official mark.
-              Python execution is live in the sandbox today; more runtimes are on the way.
-            </p>
-          </Reveal>
-        </div>
-        <div className="lang-marquee mt-8 overflow-hidden" aria-label="Supported programming languages">
-          <div className="lang-marquee-track">
-            {[0, 1].map((copy) => (
-              <div key={copy} className="flex gap-4 pr-4" aria-hidden={copy === 1}>
-                {LANGUAGES.map((l) => (
-                  <div
-                    key={`${copy}-${l.name}`}
-                    className="flex h-24 w-40 shrink-0 flex-col items-center justify-center gap-2.5 rounded-card border border-line bg-white shadow-card transition-transform duration-200 hover:-translate-y-0.5"
-                  >
-                    <img
-                      src={`/lang-${l.file}.svg`}
-                      alt={`${l.name} logo`}
-                      className="h-11 w-11 object-contain"
-                      draggable={false}
-                    />
-                    <span className="text-[13px] font-semibold text-body">{l.name}</span>
+        {/* --------------------------------------------------- guarantees strip */}
+        <section className="lp-guarantees" aria-label="Verification guarantees">
+          <div className="lp-container">
+            <div className="lp-guarantees__grid">
+              {[
+                { icon: TerminalIcon, title: "Every task executed", sub: "10 tests, real sandbox" },
+                { icon: ShieldIcon, title: "100% test pass required", sub: "one failure blocks it" },
+                { icon: BotIcon, title: "Naive solution tested", sub: "must fail one test" },
+                { icon: CopyCheckIcon, title: "Duplicate checked", sub: "similarity below 0.85" },
+              ].map((g) => (
+                <div className="lp-guarantee" key={g.title}>
+                  <span className="lp-guarantee__icon">
+                    <g.icon size={15} />
+                  </span>
+                  <div>
+                    <p className="lp-guarantee__title">{g.title}</p>
+                    <p className="lp-guarantee__sub">{g.sub}</p>
                   </div>
-                ))}
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* 4.4 how it works */}
-      <section id="how-it-works" className="mx-auto max-w-content px-4 py-16 md:px-7">
-        <Reveal>
-          <h2 className="text-center text-[26px] font-semibold tracking-tight text-ink">How It Works</h2>
-          <p className="mx-auto mt-2 max-w-xl text-center text-[14px] text-muted">
-            The LLM proposes, execution disposes. No task is Verified without a real run.
-          </p>
-        </Reveal>
-        <div className="mt-10 grid gap-4 md:grid-cols-3 lg:grid-cols-6">
-          {[
-            { n: 1, t: "Generate", d: "An original problem is written for a topic and difficulty." },
-            { n: 2, t: "Solve", d: "A reference solution is produced by the LLM." },
-            { n: 3, t: "Test", d: "Ten test inputs are proposed by the model." },
-            { n: 4, t: "Execute", d: "Expected outputs are computed by running the solution." },
-            { n: 5, t: "Verify", d: "Determinism and anti-triviality gates must pass." },
-            { n: 6, t: "Package", d: "The task ships with its full validation report." },
-          ].map((s, i) => (
-            <Reveal key={s.n} delayMs={i * 80}>
-              <div className="glass h-full p-4">
-                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary text-[12.5px] font-semibold text-white">
-                  {s.n}
-                </span>
-                <h3 className="mt-2.5 text-[14px] font-semibold text-ink">{s.t}</h3>
-                <p className="mt-1 text-[12.5px] leading-relaxed text-muted">{s.d}</p>
-              </div>
-            </Reveal>
-          ))}
-        </div>
-      </section>
-
-      {/* 4.5 two faces */}
-      <section id="two-faces" className="mx-auto max-w-content px-4 pb-16 md:px-7">
-        <Reveal>
-          <h2 className="text-center text-[26px] font-semibold tracking-tight text-ink">Two faces, one library</h2>
-        </Reveal>
-        <div className="mt-8 grid gap-4 md:grid-cols-2">
-          <Reveal>
-            <div className="glass card-hover h-full p-6">
-              <div className="flex items-center gap-2.5">
-                <span className="flex h-9 w-9 items-center justify-center rounded-control bg-primary-soft text-primary">
-                  <Presentation size={17} />
-                </span>
-                <h3 className="text-[17px] font-semibold text-ink">Teacher face</h3>
-              </div>
-              <ul className="mt-4 space-y-2.5 text-[13.5px] text-body">
-                {[
-                  "Generate original tasks through the 7-stage proven pipeline",
-                  "Inspect the reference solution, tests and validation report",
-                  "Watch real student attempts arrive against your tasks",
-                ].map((p) => (
-                  <li key={p} className="flex items-start gap-2">
-                    <Check size={14} strokeWidth={3} className="mt-1 shrink-0 text-primary" />
-                    {p}
-                  </li>
-                ))}
-              </ul>
-              <Link to="/signup?role=teacher" className="btn-primary mt-5">
-                Teacher signup
-                <ArrowRight size={14} />
-              </Link>
-            </div>
-          </Reveal>
-          <Reveal delayMs={100}>
-            <div className="glass card-hover h-full p-6">
-              <div className="flex items-center gap-2.5">
-                <span className="flex h-9 w-9 items-center justify-center rounded-control bg-primary-soft text-primary">
-                  <GraduationCap size={17} />
-                </span>
-                <h3 className="text-[17px] font-semibold text-ink">Student face</h3>
-              </div>
-              <ul className="mt-4 space-y-2.5 text-[13.5px] text-body">
-                {[
-                  "Solve verified tasks in the Monaco editor",
-                  "Run against the public sample, submit for the full suite",
-                  "Benchmark LLM and Naive solvers in the Solver Lab",
-                ].map((p) => (
-                  <li key={p} className="flex items-start gap-2">
-                    <Check size={14} strokeWidth={3} className="mt-1 shrink-0 text-primary" />
-                    {p}
-                  </li>
-                ))}
-              </ul>
-              <Link to="/signup?role=student" className="btn-primary mt-5">
-                Student signup
-                <ArrowRight size={14} />
-              </Link>
-            </div>
-          </Reveal>
-        </div>
-      </section>
-
-      {/* 4.6 solver lab */}
-      <section id="solver-lab" className="border-y border-line bg-white">
-        <div className="mx-auto max-w-content px-4 py-16 md:px-7">
-          <Reveal>
-            <h2 className="text-center text-[26px] font-semibold tracking-tight text-ink">Solver Lab</h2>
-            <p className="mx-auto mt-2 max-w-xl text-center text-[14px] text-muted">
-              Three solvers, one suite, real executions only.
-            </p>
-          </Reveal>
-          <div className="mt-8 grid gap-4 md:grid-cols-3">
-            {[
-              {
-                icon: FlaskConical,
-                t: "Human solver",
-                d: "You write the code. The sandbox grades it against the full hidden suite and saves the attempt.",
-              },
-              {
-                icon: Sparkles,
-                t: "LLM solver",
-                d: "The model solves blind from the statement alone. Pass or fail is shown exactly as executed.",
-              },
-              {
-                icon: Bot,
-                t: "Naive solver",
-                d: "A deliberately trivial baseline. If it ever passes everything, the tests are flagged as too weak.",
-              },
-            ].map((c, i) => (
-              <Reveal key={c.t} delayMs={i * 80}>
-                <div className="glass h-full p-5">
-                  <c.icon size={19} className="text-primary" />
-                  <h3 className="mt-2.5 text-[15px] font-semibold text-ink">{c.t}</h3>
-                  <p className="mt-1.5 text-[13px] leading-relaxed text-muted">{c.d}</p>
                 </div>
-              </Reveal>
-            ))}
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* 4.7 validation */}
-      <section className="mx-auto max-w-content px-4 py-16 md:px-7">
-        <Reveal>
-          <h2 className="text-center text-[26px] font-semibold tracking-tight text-ink">Every task survives four checks</h2>
-        </Reveal>
-        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {[
-            {
-              t: "Solvability",
-              d: "The reference solution is executed against every test. Any failure sends the task to repair or rejection.",
-            },
-            {
-              t: "Determinism",
-              d: "Every input runs twice. One differing byte rejects the task - no ambiguous answers.",
-            },
-            {
-              t: "Anti-triviality",
-              d: "A naive solution must fail at least one test, proving the suite can tell real work from guesses.",
-            },
-            {
-              t: "Non-duplication",
-              d: "Token similarity against every verified task. Above the threshold, the task is rejected as a duplicate.",
-            },
-          ].map((c, i) => (
-            <Reveal key={c.t} delayMs={i * 80}>
-              <div className="glass h-full p-5">
-                <ShieldCheck size={18} className="text-primary" />
-                <h3 className="mt-2.5 text-[15px] font-semibold text-ink">{c.t}</h3>
-                <p className="mt-1.5 text-[13px] leading-relaxed text-muted">{c.d}</p>
+        {/* ------------------------------------------------------- languages */}
+        <section className="lp-lang" aria-labelledby="lp-lang-title">
+          <div className="lp-container">
+            <LandingReveal>
+              <div className="lp-lang__head">
+                <div>
+                  <span className="lp-eyebrow">Coverage</span>
+                  <h2 className="lp-h2" id="lp-lang-title" style={{ marginTop: 14 }}>
+                    Every language your class speaks.
+                  </h2>
+                </div>
+                <p className="lp-lang__note">
+                  Tasks are authored in the language you teach. Python executes live in the sandbox today, and more
+                  runtimes follow.
+                </p>
               </div>
-            </Reveal>
-          ))}
-        </div>
-      </section>
+            </LandingReveal>
+          </div>
 
-      {/* 4.8 final CTA */}
-      <section className="bg-primary">
-        <div className="mx-auto flex max-w-content flex-col items-center gap-4 px-4 py-12 text-center md:px-7">
-          <h2 className="text-[24px] font-semibold tracking-tight text-white">
-            Build your first verified task today.
-          </h2>
-          <Link
-            to="/signup?role=teacher"
-            className="inline-flex h-10 items-center justify-center rounded-control bg-white px-5 text-[14px] font-semibold text-primary transition-colors duration-150 hover:bg-white/90"
-          >
-            Get started
-          </Link>
-        </div>
-      </section>
+          <div className="lp-marquee" aria-label="Supported languages">
+            <div className="lp-marquee__track">
+              {[0, 1].map((copy) => (
+                <div className="lp-marquee__group" key={copy} aria-hidden={copy === 1}>
+                  {LANGUAGES.map((l) => (
+                    <div className="lp-langcard" key={`${copy}-${l.name}`}>
+                      <img src={`/lang-${l.file}.svg`} alt="" draggable={false} />
+                      <span className="lp-langcard__name">{l.name}</span>
+                      {l.live && (
+                        <span className="lp-langcard__live" title="Executes live in the sandbox">
+                          Live
+                        </span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
 
-      {/* 4.9 footer */}
-      <footer className="border-t border-line bg-white">
-        <div className="mx-auto max-w-content px-4 py-12 md:px-7">
-          <div className="grid gap-10 md:grid-cols-[1.5fr_1fr_1fr]">
-            <div>
-              <Logo className="h-11" />
-              <p className="mt-3 max-w-xs text-[13px] leading-relaxed text-muted">
-                AI Coding Task Factory. Generate original coding challenges, prove them with real execution, and
-                benchmark Human, LLM and Naive solvers against them.
+        <Pipeline />
+
+        {/* -------------------------------------------------------- workspaces */}
+        <section id="two-faces" className="lp-sec lp-workspaces">
+          <div className="lp-container">
+            <LandingReveal>
+              <div className="lp-sec-head">
+                <div>
+                  <span className="lp-eyebrow">Workspaces</span>
+                  <h2 className="lp-h2" style={{ marginTop: 14 }}>
+                    Two workflows, one verified library
+                  </h2>
+                </div>
+                <p className="lp-sec-head__aside">
+                  Teachers author and verify. Students solve against the same suite. Both read from one task library,
+                  so a problem published once is graded the same way for everyone.
+                </p>
+              </div>
+            </LandingReveal>
+
+            <div className="lp-workspaces__grid">
+              <LandingReveal>
+                <article className="lp-ws" id="for-teachers">
+                  <div className="lp-ws__head">
+                    <span className="lp-ws__icon">
+                      <Presentation size={17} strokeWidth={1.7} aria-hidden="true" />
+                    </span>
+                    <div>
+                      <span className="lp-ws__role">Authoring workspace</span>
+                      <h3 className="lp-ws__title">For Teachers</h3>
+                    </div>
+                  </div>
+
+                  <div className="lp-ws__preview">
+                    <div className="lp-prev__bar">
+                      <span>pipeline · prova_0012</span>
+                      <span>6 / 6 stages</span>
+                    </div>
+                    <div className="lp-prev__body">
+                      <div className="lp-prev__pipe">
+                        {Array.from({ length: 6 }).map((_, i) => (
+                          <Fragment key={i}>
+                            <span className="lp-prev__node">
+                              <Check size={10} strokeWidth={3.2} aria-hidden="true" />
+                            </span>
+                            {i < 5 && <span className="lp-prev__connector" aria-hidden="true" />}
+                          </Fragment>
+                        ))}
+                      </div>
+                      <div className="lp-prev__rows">
+                        <div className="lp-prev__row">
+                          <span>tests</span>
+                          <b>10 / 10 passed</b>
+                        </div>
+                        <div className="lp-prev__row">
+                          <span>determinism</span>
+                          <b>run twice, equal</b>
+                        </div>
+                        <div className="lp-prev__row">
+                          <span>anti-triviality</span>
+                          <b>naive 2 / 10</b>
+                        </div>
+                        <div className="lp-prev__row">
+                          <span>duplicate</span>
+                          <b>similarity 0.00</b>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <ul className="lp-ws__points">
+                    <li>
+                      <Check size={14} strokeWidth={2.6} aria-hidden="true" />
+                      Generate tasks through the six-stage pipeline, then read the full validation report.
+                    </li>
+                    <li>
+                      <Check size={14} strokeWidth={2.6} aria-hidden="true" />
+                      Inspect the reference solution and all ten tests before a task is published.
+                    </li>
+                    <li>
+                      <Check size={14} strokeWidth={2.6} aria-hidden="true" />
+                      Watch student attempts arrive with per-test results and timings.
+                    </li>
+                  </ul>
+
+                  <div className="lp-ws__foot">
+                    <Link to="/signup?role=teacher" className="lp-btn lp-btn--primary">
+                      Start as a Teacher
+                      <ArrowRight size={14} strokeWidth={2} className="lp-btn__arrow" aria-hidden="true" />
+                    </Link>
+                    <span className="lp-mono" style={{ fontSize: 10, letterSpacing: "0.08em", color: "#64748b" }}>
+                      AUTHORING
+                    </span>
+                  </div>
+                </article>
+              </LandingReveal>
+
+              <LandingReveal delay={90}>
+                <article className="lp-ws" id="for-students">
+                  <div className="lp-ws__head">
+                    <span className="lp-ws__icon">
+                      <GraduationCap size={17} strokeWidth={1.7} aria-hidden="true" />
+                    </span>
+                    <div>
+                      <span className="lp-ws__role">Student sandbox</span>
+                      <h3 className="lp-ws__title">For Students</h3>
+                    </div>
+                  </div>
+
+                  <div className="lp-ws__preview lp-ws__preview--dark">
+                    <div className="lp-prev__bar lp-prev__bar--dark">
+                      <span>solution.py</span>
+                      <span>python 3.12</span>
+                    </div>
+                    <div className="lp-prev__body">
+                      <div className="lp-prev__code">
+                        <div>
+                          <span className="lp-tok-key">def</span> <span className="lp-tok-fn">solve</span>(n):
+                        </div>
+                        <div>{"    "}out = []</div>
+                        <div>
+                          {"    "}
+                          <span className="lp-tok-key">for</span> d <span className="lp-tok-key">in</span>{" "}
+                          <span className="lp-tok-fn">range</span>(<span className="lp-tok-num">1</span>, n +{" "}
+                          <span className="lp-tok-num">1</span>):
+                        </div>
+                        <div>
+                          {"        "}
+                          <span className="lp-tok-key">if</span> n % d == <span className="lp-tok-num">0</span>: out.
+                          <span className="lp-tok-fn">append</span>(d)
+                        </div>
+                        <div>
+                          {"    "}
+                          <span className="lp-tok-key">return</span> out
+                        </div>
+                      </div>
+                      <div className="lp-prev__out">
+                        <span>sample 2 / 2 passed</span>
+                        <span>41 ms</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <ul className="lp-ws__points">
+                    <li>
+                      <Check size={14} strokeWidth={2.6} aria-hidden="true" />
+                      Solve verified tasks in a Monaco editor with Python execution in the sandbox.
+                    </li>
+                    <li>
+                      <Check size={14} strokeWidth={2.6} aria-hidden="true" />
+                      Run the public sample first, then submit for the hidden suite.
+                    </li>
+                    <li>
+                      <Check size={14} strokeWidth={2.6} aria-hidden="true" />
+                      Benchmark LLM and naive solvers in the Solver Lab against the same tests.
+                    </li>
+                  </ul>
+
+                  <div className="lp-ws__foot">
+                    <Link to="/signup?role=student" className="lp-btn lp-btn--secondary">
+                      Try as a Student
+                      <ArrowRight size={14} strokeWidth={2} className="lp-btn__arrow" aria-hidden="true" />
+                    </Link>
+                    <span className="lp-mono" style={{ fontSize: 10, letterSpacing: "0.08em", color: "#64748b" }}>
+                      PRACTICE
+                    </span>
+                  </div>
+                </article>
+              </LandingReveal>
+            </div>
+          </div>
+        </section>
+
+        <SolverMatrix />
+
+        {/* ------------------------------------------------------------- gates */}
+        <section className="lp-sec lp-sec--white">
+          <div className="lp-container">
+            <LandingReveal>
+              <div className="lp-sec-head">
+                <div>
+                  <span className="lp-eyebrow">Quality</span>
+                  <h2 className="lp-h2" style={{ marginTop: 14 }}>
+                    Every task survives four checks
+                  </h2>
+                </div>
+                <p className="lp-sec-head__aside">
+                  A task is marked Verified only when all four gates pass. Any failure sends it back for repair or
+                  rejects it outright.
+                </p>
+              </div>
+            </LandingReveal>
+
+            <LandingReveal delay={80}>
+              <div className="lp-gates">
+                <div className="lp-gate">
+                  <div className="lp-gate__top">
+                    <span className="lp-gate__index">Gate 01</span>
+                    <span className="lp-gate__icon">
+                      <Play size={16} strokeWidth={1.5} aria-hidden="true" />
+                    </span>
+                  </div>
+                  <h3>Solvability</h3>
+                  <p>
+                    The reference solution runs against every test. A single failing output blocks the task before it
+                    reaches a student.
+                  </p>
+                  <div className="lp-gate__viz">
+                    <div className="lp-viz-line">
+                      <span>executed</span>
+                      <b>10 / 10</b>
+                    </div>
+                    <div className="lp-viz-line">
+                      <span>exit code 0</span>
+                      <b>412 ms</b>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="lp-gate">
+                  <div className="lp-gate__top">
+                    <span className="lp-gate__index">Gate 02</span>
+                    <span className="lp-gate__icon">
+                      <Repeat2 size={16} strokeWidth={1.5} aria-hidden="true" />
+                    </span>
+                  </div>
+                  <h3>Determinism</h3>
+                  <p>
+                    Every input runs twice. One differing byte rejects the task, so an answer cannot drift between two
+                    runs of the same code.
+                  </p>
+                  <div className="lp-gate__viz">
+                    <div className="lp-viz-line">
+                      <span>run 1</span>
+                      <b>sha 4f2a91c7</b>
+                    </div>
+                    <div className="lp-viz-line">
+                      <span>
+                        run 2 <span className="ok">match</span>
+                      </span>
+                      <b>sha 4f2a91c7</b>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="lp-gate">
+                  <div className="lp-gate__top">
+                    <span className="lp-gate__index">Gate 03</span>
+                    <span className="lp-gate__icon">
+                      <Bot size={16} strokeWidth={1.5} aria-hidden="true" />
+                    </span>
+                  </div>
+                  <h3>Anti-triviality</h3>
+                  <p>
+                    A naive solution must fail at least one test. A suite that a two-line guess can pass proves nothing
+                    about the student who solved it.
+                  </p>
+                  <div className="lp-gate__viz">
+                    <div className="lp-viz-line">
+                      <span>naive score</span>
+                      <b>2 / 10</b>
+                    </div>
+                    <div className="lp-viz-line">
+                      <span>verdict</span>
+                      <span className="lp-chip lp-chip--fail">rejected</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="lp-gate">
+                  <div className="lp-gate__top">
+                    <span className="lp-gate__index">Gate 04</span>
+                    <span className="lp-gate__icon">
+                      <CopyCheck size={16} strokeWidth={1.5} aria-hidden="true" />
+                    </span>
+                  </div>
+                  <h3>Non-duplication</h3>
+                  <p>
+                    Every statement is compared against the verified library. Above the similarity threshold, the task
+                    is rejected as a duplicate.
+                  </p>
+                  <div className="lp-gate__viz">
+                    <div className="lp-viz-inline">
+                      <span>similarity</span>
+                      <b>0.14</b>
+                    </div>
+                    <div className="lp-meter" aria-hidden="true">
+                      <span className="lp-meter__fill" />
+                      <span className="lp-meter__mark" />
+                    </div>
+                    <div className="lp-viz-inline">
+                      <span>threshold 0.85</span>
+                      <span className="ok">below limit</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </LandingReveal>
+          </div>
+        </section>
+
+        {/* --------------------------------------------------------------- CTA */}
+        <section className="lp-cta-wrap">
+          <div className="lp-container">
+            <LandingReveal>
+              <div className="lp-cta">
+                <div className="lp-cta__inner">
+                  <div>
+                    <h2>Build your first verified task today.</h2>
+                    <p>One task. Ten tests. Four gates.</p>
+                    <div className="lp-cta__actions">
+                      <Link to="/signup?role=teacher" className="lp-btn lp-btn--primary">
+                        Start as a Teacher
+                        <ArrowRight size={14} strokeWidth={2} className="lp-btn__arrow" aria-hidden="true" />
+                      </Link>
+                      <Link to="/signup?role=student" className="lp-btn lp-btn--onDark">
+                        Try as a Student
+                      </Link>
+                    </div>
+                  </div>
+                  <div className="lp-cta__receipt" aria-hidden="true">
+                    <div>
+                      <span>status</span>
+                      <b className="ok">Verified</b>
+                    </div>
+                    <div>
+                      <span>tests</span>
+                      <b>10 / 10</b>
+                    </div>
+                    <div>
+                      <span>gates</span>
+                      <b>4 / 4</b>
+                    </div>
+                    <div>
+                      <span>hash</span>
+                      <b>4f2a91c7</b>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </LandingReveal>
+          </div>
+        </section>
+      </main>
+
+      <footer className="lp-footer">
+        <div className="lp-container">
+          <div className="lp-footer__grid">
+            <div className="lp-footer__brand">
+              <Mark />
+              <p>
+                An AI coding task factory. Generates original challenges, proves them with real execution, and
+                benchmarks human, LLM and naive solvers against the same suite.
               </p>
             </div>
-            <nav aria-label="Footer product">
-              <p className="micro-label">Product</p>
-              <ul className="mt-3 space-y-2.5 text-[13.5px] font-medium text-body">
-                <li><a href="#how-it-works" className="transition-colors duration-150 hover:text-primary">How It Works</a></li>
-                <li><a href="#two-faces" className="transition-colors duration-150 hover:text-primary">For Teachers</a></li>
-                <li><a href="#two-faces" className="transition-colors duration-150 hover:text-primary">For Students</a></li>
-                <li><a href="#solver-lab" className="transition-colors duration-150 hover:text-primary">Solver Lab</a></li>
+
+            <nav aria-label="Product">
+              <p className="lp-footer__label">Product</p>
+              <ul className="lp-footer__list">
+                {NAV_LINKS.map((l) => (
+                  <li key={l.label}>
+                    <a href={l.href}>{l.label}</a>
+                  </li>
+                ))}
               </ul>
             </nav>
-            <nav aria-label="Footer get started">
-              <p className="micro-label">Get started</p>
-              <ul className="mt-3 space-y-2.5 text-[13.5px] font-medium text-body">
-                <li><Link to="/signup?role=teacher" className="transition-colors duration-150 hover:text-primary">Sign up as a Teacher</Link></li>
-                <li><Link to="/signup?role=student" className="transition-colors duration-150 hover:text-primary">Sign up as a Student</Link></li>
-                <li><Link to="/signin" className="transition-colors duration-150 hover:text-primary">Log in</Link></li>
+
+            <nav aria-label="Get started">
+              <p className="lp-footer__label">Get Started</p>
+              <ul className="lp-footer__list">
+                <li>
+                  <Link to="/signup?role=teacher">Sign up as a Teacher</Link>
+                </li>
+                <li>
+                  <Link to="/signup?role=student">Sign up as a Student</Link>
+                </li>
+                <li>
+                  <Link to="/signin">Log in</Link>
+                </li>
               </ul>
             </nav>
           </div>
-          <div className="mt-10 flex flex-col items-center justify-between gap-2.5 border-t border-line pt-5 md:flex-row">
-            <p className="text-[12.5px] text-muted">Copyright {new Date().getFullYear()} Prova. All rights reserved.</p>
-            <p className="text-[12.5px] text-muted">Built for the Innodata AI Hackathon - Coding Task Factory</p>
+
+          <div className="lp-footer__bottom">
+            <p>Copyright {new Date().getFullYear()} Prova. All rights reserved.</p>
+            <p className="lp-mono">Built for the Innodata AI Hackathon: Coding Task Factory</p>
           </div>
         </div>
       </footer>

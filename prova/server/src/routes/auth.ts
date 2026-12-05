@@ -8,6 +8,7 @@ import { users, publicUser } from "../store/users.js";
 import { repository } from "../store/repository.js";
 import { evalStore } from "../store/evals.js";
 import { attemptStore } from "../store/attempts.js";
+import { profileStore } from "../store/profiles.js";
 import { logger } from "../utils/logger.js";
 import { rateLimit } from "../utils/rateLimit.js";
 import type { AuthedRequest } from "../auth/middleware.js";
@@ -272,6 +273,7 @@ authRouter.post("/delete-account", handle(async (req: AuthedRequest, res) => {
   await repository.removeWhere((t) => t.created_by === uid);
   evalStore.removeWhereOwner(uid);
   await attemptStore.removeWhereOwner(uid);
+  await profileStore.removeWhereOwner(uid);
   await users.remove(uid);
   clearSessionCookie(res);
   res.json({ ok: true });

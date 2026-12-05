@@ -28,3 +28,6 @@ __pycache__/
 **/data/*
 !**/data/.gitkeep
 *.tsbuildinfo
+
+# assistant workspace metadata
+.workbuddy-ai/

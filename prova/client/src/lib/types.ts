@@ -119,6 +119,55 @@ export interface PerTest {
   passed: boolean;
 }
 
+// Part 2: student solver profiles. One account can keep several identities;
+// attempts, drafts and statistics are scoped per profile.
+export interface ProfileEditorPrefs {
+  fontSize: number;
+  minimap: boolean;
+  wordWrap: boolean;
+}
+
+export interface ProfileStats {
+  attempted: number;
+  solved: number;
+  averageScore: number | null;
+  runs: number;
+}
+
+export interface StudentProfile {
+  id: string;
+  userId: string;
+  name: string;
+  color: string;
+  defaultLanguage: string;
+  preferredDifficulty: "Any" | "Easy" | "Medium" | "Hard";
+  editorPrefs: ProfileEditorPrefs;
+  createdAt: string;
+  stats: ProfileStats;
+}
+
+export interface ProfileDraft {
+  profileId: string;
+  taskId: string;
+  code: string;
+  updatedAt: string;
+}
+
+export interface BrowseFacets {
+  difficulty: Record<string, number>;
+  language: Record<string, number>;
+  topic: Record<string, number>;
+  status: Record<string, number>;
+}
+
+export interface CustomRunResult {
+  stdout: string;
+  stderr: string;
+  exitCode: number | null;
+  timedOut: boolean;
+  durationMs: number;
+}
+
 export interface StudentTask {
   id: string;
   title: string;
@@ -131,6 +180,11 @@ export interface StudentTask {
   constraints: string[];
   examples: Array<{ input: string; output: string }>;
   myBestScore: number | null;
+  // Part 3: real counts and per-profile state, computed server-side
+  totalTests?: number;
+  status?: "solved" | "attempted" | "not_attempted";
+  attemptCount?: number;
+  createdAt?: string;
 }
 
 export interface StudentAttempt {

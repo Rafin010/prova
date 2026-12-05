@@ -213,16 +213,19 @@ const clientDist = path.resolve(
   "dist"
 );
 if (process.env.NODE_ENV === "production") {
-  if (!fs.existsSync(path.join(clientDist, "index.html"))) {
-    logger.error(
-      `Production mode but no client build found at ${clientDist}. Run "npm run build" first.`
+  if (fs.existsSync(path.join(clientDist, "index.html"))) {
+    app.use(express.static(clientDist));
+    app.get("*", (req, res, next) => {
+      if (req.path.startsWith("/api")) return next();
+      res.sendFile(path.join(clientDist, "index.html"));
+    });
+  } else {
+    // API-only deployment (client hosted separately): no static bundle to
+    // serve, so skip the SPA fallback instead of answering with ENOENT.
+    logger.info(
+      `No client build at ${clientDist}. Running in API-only mode; the client is served elsewhere.`
     );
   }
-  app.use(express.static(clientDist));
-  app.get("*", (req, res, next) => {
-    if (req.path.startsWith("/api")) return next();
-    res.sendFile(path.join(clientDist, "index.html"));
-  });
 }
 
 // ---- error handler: never leak internals ----

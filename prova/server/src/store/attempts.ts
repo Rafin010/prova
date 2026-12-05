@@ -19,6 +19,9 @@ export type PerTest = z.infer<typeof perTestSchema>;
 export const attemptSchema = z.object({
   id: z.string(),
   userId: z.string(),
+  // Part 2: the student profile that made this attempt. Older attempts
+  // (before profiles existed) have no profile and belong to all of them.
+  profileId: z.string().optional().default(""),
   taskId: z.string(),
   code: z.string(),
   passed: z.number().int().min(0),

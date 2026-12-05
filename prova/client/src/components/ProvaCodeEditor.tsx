@@ -14,6 +14,7 @@ import {
   RotateCcw,
   Eraser,
   FileCode2,
+  Save,
   CircleAlert,
   TriangleAlert,
   Check,
@@ -39,6 +40,25 @@ export interface ProvaCodeEditorProps {
   onCodeChange?: (code: string) => void;
   /** Runtime failure from the sandbox, placed as a marker on the failing line. */
   runtimeError?: { line: number; message: string } | null;
+  /** Programming language for highlighting (the sandbox executes Python). */
+  language?: string;
+  /** Part 2.3 editor preferences from the active student profile. */
+  editorFontSize?: number;
+  editorMinimap?: boolean;
+  editorWordWrap?: boolean;
+  /** Set by the Student IDE: label of the Reset button and its confirm copy. */
+  resetLabel?: string;
+  resetTooltip?: string;
+  /** Called when the student presses Ctrl+S or clicks Save draft. */
+  onSaveDraft?: (code: string) => Promise<void> | void;
+  /** External "draft saved at" timestamp; shows a subtle indicator. */
+  draftSavedAt?: number | null;
+  /** Run button label (teacher evaluates, student runs). */
+  runLabel?: string;
+  /** Extra shortcut: Ctrl+Shift+Enter triggers Run Tests. */
+  onRunTests?: (code: string) => void;
+  /** Live problem list for an outer Problems panel (Student IDE). */
+  onDiagnostics?: (problems: CodeDiagnostic[]) => void;
 }
 
 const MIN_HEIGHT = 240;
@@ -105,6 +125,17 @@ export function ProvaCodeEditor({
   resetCode,
   onCodeChange,
   runtimeError = null,
+  language = "python",
+  editorFontSize = 13.5,
+  editorMinimap = true,
+  editorWordWrap = false,
+  resetLabel,
+  resetTooltip,
+  onSaveDraft,
+  draftSavedAt = null,
+  runLabel,
+  onRunTests,
+  onDiagnostics,
 }: ProvaCodeEditorProps) {
   const [code, setCode] = useState(initialCode);
   const [ready, setReady] = useState(false);
@@ -164,6 +195,31 @@ export function ProvaCodeEditor({
     runRef.current?.(current);
   }, []);
 
+  const runTestsNow = useCallback(() => {
+    if (runningRef.current) return;
+    const current = latestCodeRef.current;
+    if (!current.trim()) return;
+    onRunTests?.(current);
+  }, [onRunTests]);
+
+  // Ctrl+S saves the draft; never opens the browser save dialog.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        const current = latestCodeRef.current;
+        if (onSaveDraft) void onSaveDraft(current);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onSaveDraft]);
+
+  // Reset with typed confirmation when required (Student IDE): the first click
+  // reveals an inline confirm field; typing RESET and confirming restores.
+  const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
+  const [resetConfirmText, setResetConfirmText] = useState("");
+
   const applyReset = useCallback(() => {
     const editor = editorRef.current;
     const restore = resetCode ?? initialCode;
@@ -172,8 +228,18 @@ export function ProvaCodeEditor({
     latestCodeRef.current = restore;
     setLastRunCode(restore);
     setRuntime(null);
+    setResetConfirmOpen(false);
+    setResetConfirmText("");
     onCodeChange?.(restore);
   }, [initialCode, resetCode, onCodeChange]);
+
+  const onResetClick = useCallback(() => {
+    if (resetConfirmText === "RESET" || !resetLabel) {
+      applyReset();
+      return;
+    }
+    setResetConfirmOpen(true);
+  }, [applyReset, resetConfirmText, resetLabel]);
 
   const handleClear = useCallback(() => {
     const current = latestCodeRef.current;
@@ -264,6 +330,12 @@ export function ProvaCodeEditor({
     () => [...serverDiags, ...localDiags, ...(runtime ? [{ ...runtime, column: 1, endLine: runtime.line, endColumn: 2, severity: "error" as const }] : [])],
     [serverDiags, localDiags, runtime]
   );
+
+  // outer Problems panel mirror (Student IDE bottom panel)
+  useEffect(() => {
+    onDiagnostics?.(problems);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [problems]);
   const sortedProblems = useMemo(
     () => [...problems].sort((a, b) => a.line - b.line || a.column - b.column),
     [problems]
@@ -310,6 +382,7 @@ export function ProvaCodeEditor({
       monacoRef.current = monaco;
 
       editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => runNow());
+      editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.Enter, () => runTestsNow());
 
       // Enter: accept the visible suggestion (VS Code behaviour); otherwise
       // split a bracket pair onto two indented lines; otherwise insert a
@@ -389,6 +462,17 @@ export function ProvaCodeEditor({
         setCursor({ line: e.position.lineNumber, column: e.position.column });
       });
 
+      // outer Problems panel click -> jump to the exact position
+      const jump = (e: Event) => {
+        const detail = (e as CustomEvent<{ line: number; column?: number }>).detail;
+        if (!detail) return;
+        editor.revealLineInCenter(detail.line);
+        editor.setPosition({ lineNumber: detail.line, column: detail.column ?? 1 });
+        editor.focus();
+      };
+      window.addEventListener("prova-jump-to", jump);
+      editor.onDidDispose(() => window.removeEventListener("prova-jump-to", jump));
+
       // Dev-only hook for tests/debugging
       if (import.meta.env.DEV) {
         (window as unknown as { __provaEditor?: unknown }).__provaEditor = editor;
@@ -396,7 +480,7 @@ export function ProvaCodeEditor({
 
       setReady(true);
     },
-    [runNow]
+    [runNow, runTestsNow]
   );
 
   // Resizable editor height via the drag grip.
@@ -440,6 +524,11 @@ export function ProvaCodeEditor({
             />
           )}
         </span>
+        {draftSavedAt != null && (
+          <span className="text-[11.5px] text-success" title="Draft saved for this profile">
+            Draft saved {new Date(draftSavedAt).toLocaleTimeString()}
+          </span>
+        )}
 
         <button
           type="button"
@@ -481,13 +570,23 @@ export function ProvaCodeEditor({
           </span>
           <button
             type="button"
-            onClick={applyReset}
+            onClick={onResetClick}
             disabled={readOnly}
             className="btn-ghost px-2.5 py-1.5 text-[12.5px]"
-            title="Restore the reference solution"
+            title={resetTooltip ?? "Restore the reference solution"}
           >
-            <RotateCcw size={13} /> Reset code
+            <RotateCcw size={13} /> {resetLabel ?? "Reset code"}
           </button>
+          {onSaveDraft && (
+            <button
+              type="button"
+              onClick={() => void onSaveDraft(latestCodeRef.current)}
+              className="btn-ghost px-2.5 py-1.5 text-[12.5px]"
+              title="Save draft (Ctrl+S)"
+            >
+              <Save size={13} /> Save draft
+            </button>
+          )}
           <button
             type="button"
             onClick={handleClear}
@@ -506,15 +605,47 @@ export function ProvaCodeEditor({
             className="btn-primary px-3 py-1.5 text-[12.5px]"
           >
             {running ? <Loader2 size={13} className="animate-spin" /> : <Play size={13} />}
-            {running ? "Running..." : "Run Evaluation"}
+            {running ? "Running..." : (runLabel ?? "Run Evaluation")}
           </button>
         </div>
       </div>
 
+      {/* reset typed confirmation (Student IDE) */}
+      {resetConfirmOpen && resetLabel && (
+        <div className="flex flex-wrap items-center gap-2 border-b border-line bg-warning/8 px-3 py-2">
+          <span className="text-[12px] text-body">Type RESET to restore the starter code:</span>
+          <input
+            value={resetConfirmText}
+            onChange={(e) => setResetConfirmText(e.target.value)}
+            aria-label="Type RESET to confirm"
+            className="input h-8 w-28 py-1 font-mono text-[12px]"
+            autoFocus
+          />
+          <button
+            type="button"
+            onClick={applyReset}
+            disabled={resetConfirmText !== "RESET"}
+            className="btn-primary px-2.5 py-1 text-[12px] disabled:opacity-50"
+          >
+            Reset
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setResetConfirmOpen(false);
+              setResetConfirmText("");
+            }}
+            className="btn-ghost px-2 py-1 text-[12px]"
+          >
+            Cancel
+          </button>
+        </div>
+      )}
+
       {/* Zone 2 - the editor */}
       <div className="relative">
         <Editor
-          language="python"
+          language={language}
           theme="prova-light"
           defaultValue={initialCode}
           onChange={handleChange}
@@ -529,10 +660,10 @@ export function ProvaCodeEditor({
           options={{
             readOnly,
             fontFamily: "'JetBrains Mono', ui-monospace, monospace",
-            fontSize: 13.5,
-            lineHeight: 22,
+            fontSize: editorFontSize,
+            lineHeight: Math.round(editorFontSize * 1.65),
             fontLigatures: false,
-            minimap: { enabled: true, size: "proportional", maxColumn: 40, renderCharacters: false },
+            minimap: { enabled: editorMinimap, size: "proportional", maxColumn: 40, renderCharacters: false },
             folding: true,
             bracketPairColorization: { enabled: true },
             smoothScrolling: true,
@@ -553,6 +684,7 @@ export function ProvaCodeEditor({
             acceptSuggestionOnCommitCharacter: false,
             suggest: { showStatusBar: true, showIcons: true, insertMode: "insert" },
             wordBasedSuggestions: "off",
+            wordWrap: editorWordWrap ? "on" : "off",
             lineNumbersMinChars: 3,
             glyphMargin: false,
             automaticLayout: true,

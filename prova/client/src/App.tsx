@@ -7,6 +7,7 @@ import { ToastProvider } from "./components/Toast";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { AuthProvider } from "./lib/auth";
+import { ProfileProvider } from "./lib/profiles";
 import { api } from "./lib/api";
 import { Landing } from "./pages/Landing";
 import { SignIn, SignUp, Forgot, Reset } from "./pages/Auth";
@@ -170,7 +171,9 @@ export default function App() {
                 path="/student/*"
                 element={
                   <ProtectedRoute role="STUDENT">
-                    <Shell role="STUDENT" />
+                    <ProfileProvider>
+                      <Shell role="STUDENT" />
+                    </ProfileProvider>
                   </ProtectedRoute>
                 }
               />

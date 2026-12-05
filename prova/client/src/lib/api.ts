@@ -23,6 +23,10 @@ import type {
   StudentTask,
   StudentDashboard,
   TaskStudentResults,
+  StudentProfile,
+  ProfileDraft,
+  BrowseFacets,
+  CustomRunResult,
 } from "./types";
 
 export class ApiRequestError extends Error {
@@ -146,19 +150,74 @@ export const api = {
 
   // ---- student face (Section 9.2) ----
 
-  studentTasks: (query?: { q?: string; topic?: string; difficulty?: string }) => {
+  studentTasks: (query?: {
+    q?: string;
+    topic?: string;
+    difficulty?: string;
+    language?: string;
+    status?: string;
+    sort?: string;
+    profileId?: string;
+  }) => {
     const p = new URLSearchParams();
     if (query?.q) p.set("q", query.q);
     if (query?.topic) p.set("topic", query.topic);
     if (query?.difficulty) p.set("difficulty", query.difficulty);
+    if (query?.language) p.set("language", query.language);
+    if (query?.status) p.set("status", query.status);
+    if (query?.sort) p.set("sort", query.sort);
+    if (query?.profileId) p.set("profileId", query.profileId);
     const qs = p.toString();
-    return request<{ items: StudentTask[]; total: number }>(`/api/student/tasks${qs ? `?${qs}` : ""}`);
+    return request<{ items: StudentTask[]; total: number; facets: BrowseFacets }>(
+      `/api/student/tasks${qs ? `?${qs}` : ""}`
+    );
   },
 
-  studentTask: (id: string) =>
-    request<{ task: StudentTask; myAttempts: StudentAttempt[] }>(`/api/student/tasks/${id}`),
+  studentTask: (id: string, profileId?: string) =>
+    request<{ task: StudentTask; myAttempts: StudentAttempt[] }>(
+      `/api/student/tasks/${id}${profileId ? `?profileId=${profileId}` : ""}`
+    ),
 
-  studentRun: (body: { taskId: string; code: string }) =>
+  studentProfiles: () =>
+    request<{ items: StudentProfile[]; colors: string[] }>("/api/student/profiles"),
+
+  studentCreateProfile: (body: {
+    name: string;
+    color?: string;
+    defaultLanguage?: string;
+    preferredDifficulty?: string;
+    editorPrefs?: { fontSize?: number; minimap?: boolean; wordWrap?: boolean };
+  }) => request<{ profile: StudentProfile }>("/api/student/profiles", { method: "POST", body: JSON.stringify(body) }),
+
+  studentUpdateProfile: (
+    id: string,
+    body: {
+      name?: string;
+      color?: string;
+      defaultLanguage?: string;
+      preferredDifficulty?: string;
+      editorPrefs?: { fontSize?: number; minimap?: boolean; wordWrap?: boolean };
+    }
+  ) => request<{ profile: StudentProfile }>(`/api/student/profiles/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(body),
+  }),
+
+  studentDeleteProfile: (id: string) =>
+    request<{ ok: boolean }>(`/api/student/profiles/${id}`, { method: "DELETE" }),
+
+  studentDraft: (taskId: string, profileId: string) =>
+    request<{ draft: ProfileDraft | null }>(
+      `/api/student/drafts/${taskId}?profileId=${encodeURIComponent(profileId)}`
+    ),
+
+  studentSaveDraft: (taskId: string, profileId: string, code: string) =>
+    request<{ draft: ProfileDraft }>(`/api/student/drafts/${taskId}`, {
+      method: "PUT",
+      body: JSON.stringify({ profileId, code }),
+    }),
+
+  studentRun: (body: { taskId: string; code: string; stdin?: string }) =>
     request<{
       status: string;
       passed: number;
@@ -167,11 +226,14 @@ export const api = {
       durationMs: number;
       perTest: PerTest[];
       publicSample: boolean;
+      sampleCount?: number;
+      hiddenCount?: number;
       tests: PublicRunSample[];
       firstFailure: { input: string; expected: string; actualOrError: string } | null;
+      customRun?: CustomRunResult | null;
     }>("/api/student/run", { method: "POST", body: JSON.stringify(body) }),
 
-  studentSubmit: (body: { taskId: string; code: string }) =>
+  studentSubmit: (body: { taskId: string; code: string; profileId?: string }) =>
     request<{ attempt: StudentAttempt }>("/api/student/submit", { method: "POST", body: JSON.stringify(body) }),
 
   studentSolverRun: (body: { taskId: string; solverType: "LLM" | "NAIVE" }) =>
