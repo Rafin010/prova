@@ -102,6 +102,25 @@
   animation: stage-pulse 1.2s ease-in-out infinite;
 }
 
+/* Landing language marquee: one duplicated track sliding right to left.
+   The track holds two copies of the list, so -50 percent loops seamlessly. */
+@keyframes lang-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+.lang-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: lang-marquee 36s linear infinite;
+}
+.lang-marquee:hover .lang-marquee-track {
+  animation-play-state: paused;
+}
+
 /* Section 6.6: disable non-essential motion when the user prefers reduced motion */
 @media (prefers-reduced-motion: reduce) {
   .skeleton::after {
@@ -122,6 +141,11 @@
     transition: none !important;
     opacity: 1 !important;
     transform: none !important;
+  }
+  .lang-marquee-track {
+    animation: none;
+    flex-wrap: wrap;
+    width: 100%;
   }
 }
 

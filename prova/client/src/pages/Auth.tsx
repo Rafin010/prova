@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { Code2, Eye, EyeOff, Loader2, AlertTriangle, GraduationCap, Presentation, Check } from "lucide-react";
+import { Eye, EyeOff, Loader2, AlertTriangle, GraduationCap, Presentation, Check } from "lucide-react";
 import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { cx } from "../lib/utils";
@@ -80,11 +80,8 @@ function AuthShell({ children, title, wide }: { children: React.ReactNode; title
   return (
     <div className="flex min-h-screen items-center justify-center px-4 py-10">
       <div className={`glass w-full p-7 ${wide ? "max-w-xl" : "max-w-md"}`}>
-        <Link to="/" className="mx-auto flex w-fit items-center gap-2.5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-control bg-primary text-white">
-            <Code2 size={17} />
-          </span>
-          <span className="text-[17px] font-semibold tracking-tight text-ink">Prova</span>
+        <Link to="/" className="mx-auto flex w-fit items-center" aria-label="Prova home">
+          <img src="/prova-logo.png" alt="Prova" className="h-11 w-auto object-contain" draggable={false} />
         </Link>
         <h1 className="mt-6 text-center text-[21px] font-semibold tracking-tight text-ink">{title}</h1>
         <div className="mt-6">{children}</div>

@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 import {
   Check,
   ChevronDown,
-  Code2,
   ShieldCheck,
   FlaskConical,
   GraduationCap,
@@ -20,6 +19,24 @@ import { api } from "../lib/api";
 import { Reveal } from "../components/Reveal";
 import { useAuth } from "../lib/auth";
 
+// Same canonical list the generation form uses (components/GenerateForm.tsx);
+// the marks are the official language SVGs shipped in client/public.
+const LANGUAGES: Array<{ name: string; file: string }> = [
+  { name: "Python", file: "python" },
+  { name: "JavaScript", file: "javascript" },
+  { name: "TypeScript", file: "typescript" },
+  { name: "Java", file: "openjdk" },
+  { name: "C", file: "c" },
+  { name: "C++", file: "cplusplus" },
+  { name: "C#", file: "csharp" },
+  { name: "Go", file: "go" },
+  { name: "Rust", file: "rust" },
+  { name: "Kotlin", file: "kotlin" },
+  { name: "Swift", file: "swift" },
+  { name: "Ruby", file: "ruby" },
+  { name: "PHP", file: "php" },
+];
+
 interface PublicStats {
   verified_tasks: number;
   topics: number;
@@ -27,13 +44,12 @@ interface PublicStats {
   mean_validation_pass_rate: number;
 }
 
-function Logo() {
+// Official Prova mark (client/public/prova-logo.png). Rendered at natural
+// aspect ratio; h-10 keeps it prominent in the navbar.
+function Logo({ className = "h-10" }: { className?: string }) {
   return (
-    <Link to="/" className="flex items-center gap-2.5">
-      <span className="flex h-9 w-9 items-center justify-center rounded-control bg-primary text-white">
-        <Code2 size={17} />
-      </span>
-      <span className="text-[17px] font-semibold tracking-tight text-ink">Prova</span>
+    <Link to="/" className="flex shrink-0 items-center" aria-label="Prova home">
+      <img src="/prova-logo.png" alt="Prova" className={`w-auto object-contain ${className}`} draggable={false} />
     </Link>
   );
 }
@@ -68,14 +84,14 @@ export function Landing() {
 
   return (
     <div className="min-h-screen bg-canvas text-body">
-      {/* 4.1 sticky header */}
+      {/* 4.1 sticky header: frosted-glass navbar over the page */}
       <header
-        className={`sticky top-0 z-30 border-b bg-white transition-all duration-200 ${
-          scrolled ? "border-line shadow-card" : "border-transparent"
-        } ${scrolled ? "py-0" : ""}`}
+        className={`sticky top-0 z-30 border-b bg-white/65 backdrop-blur-xl transition-all duration-200 ${
+          scrolled ? "border-line shadow-card" : "border-white/60"
+        }`}
       >
         <div className={`mx-auto flex max-w-content items-center justify-between px-4 transition-all duration-200 md:px-7 ${scrolled ? "h-14" : "h-16"}`}>
-          <Logo />
+          <Logo className={scrolled ? "h-9" : "h-10"} />
           <nav className="hidden items-center gap-7 md:flex" aria-label="Main">
             {navLinks.map((l) => (
               <a key={l.label} href={l.href} className="text-[13.5px] font-medium text-body transition-colors duration-150 hover:text-primary">
@@ -106,7 +122,7 @@ export function Landing() {
           </button>
         </div>
         {menuOpen && (
-          <div className="border-t border-line bg-white px-4 py-3 md:hidden">
+          <div className="border-t border-white/60 bg-white/80 px-4 py-3 backdrop-blur-xl md:hidden">
             {navLinks.map((l) => (
               <a
                 key={l.label}
@@ -128,11 +144,20 @@ export function Landing() {
       {/* 4.2 hero */}
       <section className="mx-auto grid max-w-content items-center gap-10 px-4 py-14 md:grid-cols-2 md:py-20 md:px-7">
         <Reveal>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1 text-[12px] font-semibold text-primary">
-            <BadgeCheck size={13} />
-            Execution-verified coding tasks
-          </span>
-          <h1 className="mt-4 text-[34px] font-semibold leading-[1.15] tracking-tight text-ink md:text-[42px]">
+          {/* official logo, presented large on a custom card */}
+          <div className="glass inline-flex items-center gap-3.5 rounded-card px-4 py-3 shadow-card">
+            <img
+              src="/prova-icon.webp"
+              alt="Prova logo"
+              className="h-14 w-14 object-contain md:h-16 md:w-16"
+              draggable={false}
+            />
+            <div>
+              <p className="text-[19px] font-semibold tracking-tight text-ink">Prova</p>
+              <p className="text-[12px] text-muted">AI Coding Task Factory</p>
+            </div>
+          </div>
+          <h1 className="mt-5 text-[34px] font-semibold leading-[1.15] tracking-tight text-ink md:text-[42px]">
             Coding tasks that prove themselves.
           </h1>
           <p className="mt-4 max-w-lg text-[15px] leading-relaxed text-muted">
@@ -228,6 +253,44 @@ export function Landing() {
           <span className="inline-flex items-center gap-2">
             <Search size={13} className="text-primary" /> Duplicate checked
           </span>
+        </div>
+      </section>
+
+      {/* languages: official marks on custom cards, scrolling right to left,
+          pausing on hover, static under prefers-reduced-motion */}
+      <section className="border-b border-line bg-white py-12">
+        <div className="mx-auto max-w-content px-4 md:px-7">
+          <Reveal className="text-center">
+            <h2 className="text-[22px] font-semibold tracking-tight text-ink md:text-[26px]">
+              Every language your class speaks.
+            </h2>
+            <p className="mx-auto mt-2 max-w-xl text-[13.5px] leading-relaxed text-muted">
+              Problems, solutions and tests are authored per language with each language's official mark.
+              Python execution is live in the sandbox today; more runtimes are on the way.
+            </p>
+          </Reveal>
+        </div>
+        <div className="lang-marquee mt-8 overflow-hidden" aria-label="Supported programming languages">
+          <div className="lang-marquee-track">
+            {[0, 1].map((copy) => (
+              <div key={copy} className="flex gap-4 pr-4" aria-hidden={copy === 1}>
+                {LANGUAGES.map((l) => (
+                  <div
+                    key={`${copy}-${l.name}`}
+                    className="flex h-24 w-40 shrink-0 flex-col items-center justify-center gap-2.5 rounded-card border border-line bg-white shadow-card transition-transform duration-200 hover:-translate-y-0.5"
+                  >
+                    <img
+                      src={`/lang-${l.file}.svg`}
+                      alt={`${l.name} logo`}
+                      className="h-11 w-11 object-contain"
+                      draggable={false}
+                    />
+                    <span className="text-[13px] font-semibold text-body">{l.name}</span>
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
@@ -413,18 +476,37 @@ export function Landing() {
 
       {/* 4.9 footer */}
       <footer className="border-t border-line bg-white">
-        <div className="mx-auto flex max-w-content flex-col items-center justify-between gap-4 px-4 py-8 md:flex-row md:px-7">
-          <div>
-            <Logo />
-            <p className="mt-1.5 text-[12.5px] text-muted">AI Coding Task Factory</p>
+        <div className="mx-auto max-w-content px-4 py-12 md:px-7">
+          <div className="grid gap-10 md:grid-cols-[1.5fr_1fr_1fr]">
+            <div>
+              <Logo className="h-11" />
+              <p className="mt-3 max-w-xs text-[13px] leading-relaxed text-muted">
+                AI Coding Task Factory. Generate original coding challenges, prove them with real execution, and
+                benchmark Human, LLM and Naive solvers against them.
+              </p>
+            </div>
+            <nav aria-label="Footer product">
+              <p className="micro-label">Product</p>
+              <ul className="mt-3 space-y-2.5 text-[13.5px] font-medium text-body">
+                <li><a href="#how-it-works" className="transition-colors duration-150 hover:text-primary">How It Works</a></li>
+                <li><a href="#two-faces" className="transition-colors duration-150 hover:text-primary">For Teachers</a></li>
+                <li><a href="#two-faces" className="transition-colors duration-150 hover:text-primary">For Students</a></li>
+                <li><a href="#solver-lab" className="transition-colors duration-150 hover:text-primary">Solver Lab</a></li>
+              </ul>
+            </nav>
+            <nav aria-label="Footer get started">
+              <p className="micro-label">Get started</p>
+              <ul className="mt-3 space-y-2.5 text-[13.5px] font-medium text-body">
+                <li><Link to="/signup?role=teacher" className="transition-colors duration-150 hover:text-primary">Sign up as a Teacher</Link></li>
+                <li><Link to="/signup?role=student" className="transition-colors duration-150 hover:text-primary">Sign up as a Student</Link></li>
+                <li><Link to="/signin" className="transition-colors duration-150 hover:text-primary">Log in</Link></li>
+              </ul>
+            </nav>
           </div>
-          <nav className="flex flex-wrap items-center gap-5 text-[13px] font-medium text-body" aria-label="Footer">
-            <Link to="/signin" className="hover:text-primary">Log in</Link>
-            <Link to="/signup?role=student" className="hover:text-primary">Sign up</Link>
-            <a href="#how-it-works" className="hover:text-primary">How It Works</a>
-            <a href="#solver-lab" className="hover:text-primary">Solver Lab</a>
-          </nav>
-          <p className="text-[12.5px] text-muted">Copyright {new Date().getFullYear()} Prova</p>
+          <div className="mt-10 flex flex-col items-center justify-between gap-2.5 border-t border-line pt-5 md:flex-row">
+            <p className="text-[12.5px] text-muted">Copyright {new Date().getFullYear()} Prova. All rights reserved.</p>
+            <p className="text-[12.5px] text-muted">Built for the Innodata AI Hackathon - Coding Task Factory</p>
+          </div>
         </div>
       </footer>
     </div>
