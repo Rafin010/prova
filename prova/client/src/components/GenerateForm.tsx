@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Rows3,
   Type,
@@ -110,25 +110,6 @@ export function GenerateForm({
   defaults?: GenerateDefaults;
 }) {
   const [topic, setTopic] = useState<Topic>(defaults?.topic ?? "Arrays");
-  const [topicOpen, setTopicOpen] = useState(false);
-  const topicRef = useRef<HTMLDivElement>(null);
-
-  // Close the topic popup on outside click or Escape.
-  useEffect(() => {
-    if (!topicOpen) return;
-    const onDown = (e: MouseEvent) => {
-      if (topicRef.current && !topicRef.current.contains(e.target as Node)) setTopicOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setTopicOpen(false);
-    };
-    document.addEventListener("mousedown", onDown);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onDown);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [topicOpen]);
 
   const [language, setLanguage] = useState("Python");
   const [difficulty, setDifficulty] = useState<Difficulty>(defaults?.difficulty ?? "Medium");
@@ -198,68 +179,16 @@ export function GenerateForm({
       <div className="space-y-5 pt-5">
         <div>
           <span className="micro-label mb-2 block">Topic</span>
-          <div ref={topicRef} className="relative">
-            <button
-              type="button"
-              aria-haspopup="listbox"
-              aria-expanded={topicOpen}
-              aria-label="Topic"
-              onClick={() => setTopicOpen((v) => !v)}
-              className={cx(
-                "flex w-full items-center justify-between rounded-control border bg-surface/70 px-3 py-2 text-[14px] font-medium transition-colors duration-[120ms]",
-                topicOpen
-                  ? "border-primary ring-[3px] ring-primary/15"
-                  : "border-line hover:border-primary"
-              )}
-            >
-              <span className="flex items-center gap-2 text-ink">
-                {(() => {
-                  const Icon = TOPIC_ICONS[topic];
-                  return <Icon size={15} className="shrink-0 text-primary" />;
-                })()}
-                <span className="truncate">{topic}</span>
-              </span>
-              <ChevronDown
-                size={15}
-                className={cx("shrink-0 text-muted transition-transform duration-150", topicOpen && "rotate-180")}
-              />
-            </button>
-            {topicOpen && (
-              <div
-                role="listbox"
-                aria-label="Select a topic"
-                className="absolute left-0 right-0 top-full z-30 mt-1.5 rounded-control border border-line bg-surface/95 p-2.5 shadow-[0_8px_30px_rgba(23,23,31,0.12)] backdrop-blur-[10px]"
-              >
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                  {TOPICS.map((t) => {
-                    const Icon = TOPIC_ICONS[t];
-                    const selected = topic === t;
-                    return (
-                      <button
-                        key={t}
-                        type="button"
-                        role="option"
-                        aria-selected={selected}
-                        onClick={() => {
-                          setTopic(t);
-                          setTopicOpen(false);
-                        }}
-                        className={cx(
-                          "flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12.5px] font-medium transition-colors duration-[120ms]",
-                          selected
-                            ? "border-primary bg-primary text-white"
-                            : "border-line bg-surface text-body hover:border-primary hover:text-ink"
-                        )}
-                      >
-                        <Icon size={13} className="shrink-0" />
-                        <span className="truncate">{t}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-          </div>
+          <Select
+            ariaLabel="Topic"
+            value={topic}
+            searchable
+            onChange={(v) => setTopic(v as Topic)}
+            options={TOPICS.map((t) => {
+              const Icon = TOPIC_ICONS[t];
+              return { value: t, label: t, icon: <Icon size={15} className="shrink-0 text-primary" /> };
+            })}
+          />
           {errors.topic && <p className="mt-1.5 text-[12.5px] text-danger">{errors.topic}</p>}
         </div>
 
