@@ -23,7 +23,8 @@ ENV NODE_ENV=production \
 
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
-COPY --from=build /app/src/seed ./seed
+# repository.ts resolves the versioned seed as <dist>/seed/tasks.seed.json
+COPY --from=build /app/src/seed ./dist/seed
 COPY package.json ./
 
 # The JSON stores live in data/ and are seeded on first boot from seed/.
