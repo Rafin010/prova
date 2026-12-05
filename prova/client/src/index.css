@@ -4,37 +4,32 @@
 
 @layer base {
   html {
-    font-family: "Inter", system-ui, sans-serif;
+    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
   }
   body {
     @apply bg-canvas text-body text-sm;
   }
   :focus-visible {
-    outline: 2px solid #3b3bbf;
+    outline: 2px solid #1877f2;
     outline-offset: 2px;
     border-radius: 2px;
   }
 }
 
 @layer components {
+  /* Flat professional card: white surface, 1px border, soft shadow. */
   .glass {
     @apply bg-surface border border-line rounded-card shadow-card;
-    background-color: rgba(255, 255, 255, 0.82);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
   }
   .glass-sidebar {
     @apply bg-surface border-r border-line;
-    background-color: rgba(255, 255, 255, 0.82);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
   }
   .micro-label {
     @apply text-[11px] uppercase tracking-wider text-muted font-medium;
   }
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-control px-4 py-2 text-sm font-medium transition-colors duration-[120ms] select-none;
+    @apply inline-flex items-center justify-center gap-2 rounded-control px-4 py-2 text-sm font-medium transition-all duration-150 select-none;
   }
   .btn:active {
     transform: translateY(1px);
@@ -49,19 +44,13 @@
     @apply w-full rounded-control border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-primary transition-colors duration-[120ms];
   }
   .card-hover {
-    transition: border-color 120ms ease, box-shadow 120ms ease, transform 120ms ease;
+    transition: border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
   }
   .card-hover:hover {
-    border-color: #c9c9d6;
-    box-shadow: 0 10px 34px rgba(23, 23, 28, 0.09);
-    transform: translateY(-1px);
+    border-color: #bdbfc4;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+    transform: translateY(-2px);
   }
-}
-
-/* subtle radial dot pattern on the app canvas */
-.dot-grid {
-  background-image: radial-gradient(circle, rgba(230, 230, 238, 0.4) 1px, transparent 1px);
-  background-size: 22px 22px;
 }
 
 @keyframes fadeUp {
@@ -85,14 +74,14 @@
   }
 }
 .skeleton {
-  @apply bg-[#ECECF1] rounded-control relative overflow-hidden;
+  @apply bg-[#E4E6EB] rounded-control relative overflow-hidden;
 }
 .skeleton::after {
   content: "";
   position: absolute;
   inset: 0;
   width: 50%;
-  background: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.4);
   animation: shimmer 1.4s linear infinite;
 }
 
@@ -113,80 +102,42 @@
   animation: stage-pulse 1.2s ease-in-out infinite;
 }
 
+/* Section 6.6: disable non-essential motion when the user prefers reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .skeleton::after {
+    animation: none;
+  }
+  .stage-active,
+  .prova-pulse {
+    animation: none;
+  }
+  .card-hover,
+  .btn,
+  .card-hover:hover {
+    transition: none;
+    transform: none;
+  }
+  .reveal,
+  .reveal-visible {
+    transition: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+/* reveal-on-scroll (Section 6.1), driven by IntersectionObserver in Reveal.tsx */
+.reveal {
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 500ms ease, transform 500ms ease;
+}
+.reveal-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
 /* scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
-}
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-::-webkit-scrollbar-thumb {
-  background: transparent;
-  border-radius: 8px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: transparent;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
-}
-
-/* the "Calm motion" preference (Settings page) mirrors the media query above */
-html.reduce-motion *,
-html.reduce-motion *::before,
-html.reduce-motion *::after {
-  animation-duration: 0.01ms !important;
-  animation-iteration-count: 1 !important;
-  transition-duration: 0.01ms !important;
-}
-
-/* interface density (Settings page): compact tightens card padding and table rows */
-html[data-density="compact"] .glass {
-  padding: 0.875rem 1rem;
-}
-html[data-density="compact"] td,
-html[data-density="compact"] th {
-  padding-top: 0.375rem;
-  padding-bottom: 0.375rem;
-}
-
-/* ProvaCodeEditor: one-shot line flash when jumping to a problem */
-@keyframes prova-flash {
-  0% { background: rgba(59, 59, 191, 0.18); }
-  100% { background: transparent; }
-}
-.prova-flash-line {
-  animation: prova-flash 300ms ease-out;
-}
-
-/* ProvaCodeEditor: themed suggestion widget */
-.monaco-editor .suggest-widget,
-.monaco-editor .suggest-details {
-  border-radius: 10px !important;
-  border: 1px solid #E6E6EE !important;
-  box-shadow: 0 12px 40px rgba(23, 23, 28, 0.14) !important;
-  overflow: hidden;
-}
-.monaco-editor .suggest-widget .monaco-list-row.focused,
-.monaco-editor .suggest-widget .monaco-list-row.selected {
-  background-color: #ECEBFB !important;
-  color: #17171C !important;
-}
-.monaco-editor .suggest-widget .monaco-list-row:hover {
-  background-color: #F6F6F9 !important;
-}
-.monaco-editor .suggest-widget .monaco-highlighted-label .highlight {
-  color: #3B3BBF;
-  font-weight: 600;
-}
-.monaco-editor .suggest-widget .suggest-status-bar {
-  border-top: 1px solid #E6E6EE;
 }

@@ -7,6 +7,7 @@ import { config } from "../config.js";
 import { users, publicUser } from "../store/users.js";
 import { repository } from "../store/repository.js";
 import { evalStore } from "../store/evals.js";
+import { attemptStore } from "../store/attempts.js";
 import { logger } from "../utils/logger.js";
 import { rateLimit } from "../utils/rateLimit.js";
 import type { AuthedRequest } from "../auth/middleware.js";
@@ -17,6 +18,7 @@ const COOKIE_NAME = "prova_session";
 const SESSION_DAYS = 7;
 
 // D.3: name 2-60, valid email, password min 8 with at least one letter and digit.
+// Section 5: role selection at signup, role is fixed for the account's life.
 const signupSchema = z.object({
   name: z.string().trim().min(2, "Name must be at least 2 characters").max(60, "Name must be at most 60 characters"),
   email: z.string().trim().email("Enter a valid email address"),
@@ -25,6 +27,8 @@ const signupSchema = z.object({
     .min(8, "Password must be at least 8 characters")
     .regex(/[a-zA-Z]/, "Password must contain at least one letter")
     .regex(/[0-9]/, "Password must contain at least one digit"),
+  role: z.enum(["TEACHER", "STUDENT"]),
+  institution: z.string().trim().max(120).optional().default(""),
 });
 
 const signinSchema = z.object({
@@ -55,6 +59,7 @@ const changePasswordSchema = z.object({
 
 const profileSchema = z.object({
   name: z.string().trim().min(2, "Name must be at least 2 characters").max(60, "Name must be at most 60 characters"),
+  institution: z.string().trim().max(120).optional(),
 });
 
 function setSessionCookie(res: Response, userId: string): void {
@@ -98,16 +103,30 @@ async function sendResetEmail(to: string, link: string): Promise<boolean> {
   return true;
 }
 
-// D.4: seed the demo account at first boot when env pair is set.
+// D.4 + 9.4: seed demo accounts (one per role) at first boot when their env
+// pairs are set. Created through the normal signup logic, never backdoors.
 export async function ensureDemoUser(): Promise<void> {
-  if (!config.DEMO_EMAIL || !config.DEMO_PASSWORD) return;
-  const existing = await users.byEmail(config.DEMO_EMAIL);
-  if (existing) return;
-  try {
-    await users.create("Demo User", config.DEMO_EMAIL, config.DEMO_PASSWORD);
-    logger.info(`Demo account created: ${config.DEMO_EMAIL}`);
-  } catch (err) {
-    logger.warn("Could not create demo account", err);
+  if (config.DEMO_EMAIL && config.DEMO_PASSWORD) {
+    const existing = await users.byEmail(config.DEMO_EMAIL);
+    if (!existing) {
+      try {
+        await users.create("Demo Teacher", config.DEMO_EMAIL, config.DEMO_PASSWORD, "TEACHER");
+        logger.info(`Demo teacher account created: ${config.DEMO_EMAIL}`);
+      } catch (err) {
+        logger.warn("Could not create demo teacher account", err);
+      }
+    }
+  }
+  if (config.DEMO_STUDENT_EMAIL && config.DEMO_STUDENT_PASSWORD) {
+    const existing = await users.byEmail(config.DEMO_STUDENT_EMAIL);
+    if (!existing) {
+      try {
+        await users.create("Demo Student", config.DEMO_STUDENT_EMAIL, config.DEMO_STUDENT_PASSWORD, "STUDENT");
+        logger.info(`Demo student account created: ${config.DEMO_STUDENT_EMAIL}`);
+      } catch (err) {
+        logger.warn("Could not create demo student account", err);
+      }
+    }
   }
 }
 
@@ -115,11 +134,30 @@ export function demoConfigured(): boolean {
   return Boolean(config.DEMO_EMAIL && config.DEMO_PASSWORD);
 }
 
+export function demoStudentConfigured(): boolean {
+  return Boolean(config.DEMO_STUDENT_EMAIL && config.DEMO_STUDENT_PASSWORD);
+}
+
 // D.4: lets the client decide whether to offer demo buttons without leaking
 // whether an account exists. Unauthenticated by design.
 authRouter.get("/demo-probe", (_req, res) => {
-  res.json({ enabled: demoConfigured() });
+  res.json({ enabled: demoConfigured(), studentEnabled: demoStudentConfigured() });
 });
+
+// Section 5.5: one-click sign-in as the demo STUDENT when configured.
+authRouter.post("/demo-student", rateLimit(5, 60_000), handle(async (_req, res) => {
+  if (!demoStudentConfigured()) {
+    res.status(404).json({ error: "Demo sign-in is not configured on this deployment" });
+    return;
+  }
+  const user = await users.byEmail(config.DEMO_STUDENT_EMAIL);
+  if (!user) {
+    res.status(404).json({ error: "Demo account missing - restart the server to recreate it" });
+    return;
+  }
+  setSessionCookie(res, user.id);
+  res.json({ user: publicUser(user) });
+}));
 
 authRouter.post("/signup", rateLimit(5, 60_000), handle(async (req, res) => {
   const parsed = signupSchema.safeParse(req.body);
@@ -127,12 +165,12 @@ authRouter.post("/signup", rateLimit(5, 60_000), handle(async (req, res) => {
     res.status(400).json({ error: parsed.error.issues[0]?.message ?? "Invalid request" });
     return;
   }
-  const { name, email, password } = parsed.data;
+  const { name, email, password, role, institution } = parsed.data;
   if (await users.byEmail(email)) {
     res.status(409).json({ error: "An account with this email already exists" });
     return;
   }
-  const user = await users.create(name, email, password);
+  const user = await users.create(name, email, password, role, institution);
   setSessionCookie(res, user.id);
   res.status(201).json({ user: publicUser(user) });
 }));
@@ -191,7 +229,7 @@ authRouter.put("/profile", handle(async (req: AuthedRequest, res) => {
     res.status(400).json({ error: parsed.error.issues[0]?.message ?? "Invalid request" });
     return;
   }
-  const updated = await users.updateName(req.user.id, parsed.data.name);
+  const updated = await users.updateProfile(req.user.id, parsed.data.name, parsed.data.institution);
   if (!updated) {
     res.status(404).json({ error: "Account not found" });
     return;
@@ -233,6 +271,7 @@ authRouter.post("/delete-account", handle(async (req: AuthedRequest, res) => {
   const uid = req.user.id;
   await repository.removeWhere((t) => t.created_by === uid);
   evalStore.removeWhereOwner(uid);
+  await attemptStore.removeWhereOwner(uid);
   await users.remove(uid);
   clearSessionCookie(res);
   res.json({ ok: true });

@@ -29,13 +29,13 @@ import { setReducedMotion } from "../lib/motion";
 import { useAuth } from "../lib/auth";
 
 const SECTIONS = [
-  { id: "profile", label: "Profile", icon: UserRound },
-  { id: "engine", label: "AI Engine", icon: Cpu },
-  { id: "defaults", label: "Generation Defaults", icon: SlidersHorizontal },
-  { id: "validation", label: "Validation", icon: ShieldCheck },
-  { id: "appearance", label: "Appearance", icon: Palette },
-  { id: "data", label: "Data", icon: Database },
-  { id: "account", label: "Account", icon: KeyRound },
+  { id: "profile", label: "Profile", icon: UserRound, teacherOnly: false },
+  { id: "engine", label: "AI Engine", icon: Cpu, teacherOnly: true },
+  { id: "defaults", label: "Generation Defaults", icon: SlidersHorizontal, teacherOnly: true },
+  { id: "validation", label: "Validation", icon: ShieldCheck, teacherOnly: true },
+  { id: "appearance", label: "Appearance", icon: Palette, teacherOnly: false },
+  { id: "data", label: "Data", icon: Database, teacherOnly: true },
+  { id: "account", label: "Account", icon: KeyRound, teacherOnly: false },
 ] as const;
 
 type SectionId = (typeof SECTIONS)[number]["id"];
@@ -189,7 +189,10 @@ export function Settings() {
   const [dialog, setDialog] = useState<"clear-failed" | "reset-demo" | null>(null);
   const { toast } = useToast();
   const { user, setUser, signout } = useAuth();
+  const isTeacher = user?.role === "TEACHER";
+  const visibleSections = SECTIONS.filter((s) => !s.teacherOnly || isTeacher);
   const [nameDraft, setNameDraft] = useState("");
+  const [instDraft, setInstDraft] = useState("");
   const [savingName, setSavingName] = useState(false);
   const [currentPw, setCurrentPw] = useState("");
   const [newPw, setNewPw] = useState("");
@@ -204,18 +207,22 @@ export function Settings() {
   const [valDraft, setValDraft] = useState<AppSettings["validation"] | null>(null);
 
   useEffect(() => {
-    if (user) setNameDraft(user.name);
+    if (user) {
+      setNameDraft(user.name);
+      setInstDraft(user.institution ?? "");
+    }
   }, [user]);
 
   useEffect(() => {
     let alive = true;
-    Promise.all([api.getSettings(), api.engineStatus()])
+    const enginePromise = isTeacher ? api.engineStatus() : Promise.resolve(null);
+    Promise.all([api.getSettings(), enginePromise])
       .then(([s, e]) => {
         if (!alive) return;
         setSettings(s);
         setGenDraft(s.generation);
         setValDraft(s.validation);
-        setEngine(e);
+        if (e) setEngine(e);
       })
       .catch((err) => alive && setLoadError(err instanceof Error ? err.message : "Could not load settings"));
     return () => {
@@ -301,7 +308,10 @@ export function Settings() {
     }
     setSavingName(true);
     try {
-      const { user: updated } = await api.updateProfile({ name: nameDraft.trim() });
+      const { user: updated } = await api.updateProfile({
+        name: nameDraft.trim(),
+        institution: instDraft.trim(),
+      });
       setUser(updated);
       toast("success", "Profile saved - the navbar shows the new name immediately.");
     } catch (e) {
@@ -382,7 +392,7 @@ export function Settings() {
         {/* section nav: vertical on desktop, chip row on mobile */}
         <nav aria-label="Settings sections" className="min-w-0">
           <div className="flex gap-2 overflow-x-auto pb-1 md:flex-col md:overflow-visible md:pb-0">
-            {SECTIONS.map((s) => {
+            {visibleSections.map((s) => {
               const selected = active === s.id;
               return (
                 <button
@@ -422,6 +432,17 @@ export function Settings() {
                 </div>
               </div>
               <div className="max-w-sm">
+                <label htmlFor="profile-inst" className="micro-label mb-1.5 block">
+                  {user?.role === "STUDENT" ? "Institution or class" : "Institution or organisation"} (optional)
+                </label>
+                <input
+                  id="profile-inst"
+                  value={instDraft}
+                  onChange={(e) => setInstDraft(e.target.value)}
+                  className="input"
+                />
+              </div>
+              <div className="max-w-sm">
                 <label htmlFor="profile-name" className="micro-label mb-1.5 block">Display name</label>
                 <div className="flex gap-2">
                   <input
@@ -433,7 +454,10 @@ export function Settings() {
                   <button
                     type="button"
                     onClick={saveName}
-                    disabled={savingName || nameDraft.trim() === user?.name}
+                    disabled={
+                      savingName ||
+                      (nameDraft.trim() === user?.name && instDraft.trim() === (user?.institution ?? ""))
+                    }
                     className="btn-primary shrink-0 px-4 py-2 text-[13.5px]"
                   >
                     {savingName && <Loader2 size={15} className="animate-spin" />}

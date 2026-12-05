@@ -6,13 +6,15 @@ import { useAuth } from "../lib/auth";
 export function Topbar({ onMenu }: { onMenu: () => void }) {
   const navigate = useNavigate();
   const { user, signout } = useAuth();
+  const isStudent = user?.role === "STUDENT";
+  const home = isStudent ? "/student" : "/teacher";
   const [query, setQuery] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    navigate(`/library?search=${encodeURIComponent(query.trim())}`);
+    navigate(isStudent ? `/student/browse?q=${encodeURIComponent(query.trim())}` : `/teacher/library?search=${encodeURIComponent(query.trim())}`);
   };
 
   // close the user menu on outside click or Escape
@@ -62,8 +64,8 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
       </form>
       <div className="ml-auto flex items-center gap-2.5">
         <button
-          className="btn-primary"
-          onClick={() => navigate("/generate")}
+          className={isStudent ? "hidden" : "btn-primary"}
+          onClick={() => navigate("/teacher/generate")}
         >
           <Plus size={16} />
           <span className="hidden sm:inline">Generate Task</span>
@@ -95,7 +97,7 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
                   role="menuitem"
                   onClick={() => {
                     setMenuOpen(false);
-                    navigate("/settings?section=profile");
+                    navigate(isStudent ? "/student/settings?section=profile" : "/teacher/settings?section=profile");
                   }}
                   className="flex w-full items-center gap-2.5 rounded-[8px] px-3 py-2 text-[13.5px] text-body hover:bg-canvas hover:text-ink"
                 >

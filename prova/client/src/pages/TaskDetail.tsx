@@ -6,6 +6,7 @@ import { api } from "../lib/api";
 import type { TaskPackage } from "../lib/types";
 import { EvaluateIDE } from "../components/EvaluateIDE";
 import { SolverPanel } from "../components/SolverPanel";
+import { StudentResults } from "../components/StudentResults";
 import { StatusBadge } from "../components/StatusBadge";
 import { DifficultyBadge } from "../components/DifficultyBadge";
 import { ValidationReport } from "../components/ValidationReport";
@@ -178,6 +179,7 @@ export function TaskDetail() {
 
       <EvaluateIDE task={task} />
       <SolverPanel task={task} />
+      <StudentResults taskId={task.id} />
     </motion.div>
   );
 }

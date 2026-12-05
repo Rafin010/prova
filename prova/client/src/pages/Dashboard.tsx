@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
-import { Factory, BadgeCheck, Gauge, Signal, Trophy, Swords } from "lucide-react";
+import { Factory, BadgeCheck, Gauge, Signal, Trophy, Swords, Users, Target } from "lucide-react";
 import { api } from "../lib/api";
 import type { Stats } from "../lib/types";
 import { StatCard } from "../components/StatCard";
+import { CountUp } from "../components/CountUp";
 import { SkeletonCard } from "../components/SkeletonCard";
 import { SkeletonTable } from "../components/SkeletonTable";
 import { EmptyState } from "../components/EmptyState";
@@ -91,6 +92,16 @@ export function Dashboard() {
                   <StatCard label="Benchmark Runs" value={stats.benchmark_runs} icon={Trophy} />
                 </motion.div>
                 <motion.div {...rise} transition={{ ...rise.transition, delay: 0.15 }}>
+                  <StatCard label="Student Attempts" value={stats.student_attempts} icon={Users} />
+                </motion.div>
+                <motion.div {...rise} transition={{ ...rise.transition, delay: 0.18 }}>
+                  <StatCard
+                    label="Average Human Score"
+                    value={stats.average_human_score == null ? "No attempts" : `${stats.average_human_score}%`}
+                    icon={Target}
+                  />
+                </motion.div>
+                <motion.div {...rise} transition={{ ...rise.transition, delay: 0.21 }}>
                   {stats.best_pass_at_1 ? (
                     <StatCard
                       label={`Best pass@1 - ${stats.best_pass_at_1.solver_name}`}

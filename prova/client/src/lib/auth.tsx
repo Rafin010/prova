@@ -13,9 +13,11 @@ interface AuthState {
   user: User | null;
   loading: boolean;
   demoEnabled: boolean;
+  demoStudentEnabled: boolean;
   signin: (email: string, password: string) => Promise<User>;
-  signup: (name: string, email: string, password: string) => Promise<User>;
+  signup: (name: string, email: string, password: string, role: "TEACHER" | "STUDENT", institution?: string) => Promise<User>;
   demoSignin: () => Promise<User>;
+  demoStudentSignin: () => Promise<User>;
   signout: () => Promise<void>;
   refresh: () => Promise<void>;
   setUser: (u: User | null) => void;
@@ -30,6 +32,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // The public stats endpoint is unauthenticated, so probe demo availability
   // by attempting nothing: instead we track it via a HEAD-less heuristic below.
   const [demoEnabled, setDemoEnabled] = useState(false);
+  const [demoStudentEnabled, setDemoStudentEnabled] = useState(false);
 
   const refresh = useCallback(async () => {
     try {
@@ -47,7 +50,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // D.4: the demo button is offered only when configured server-side.
     fetch("/api/auth/demo-probe")
       .then((r) => (r.ok ? r.json() : { enabled: false }))
-      .then((d: { enabled?: boolean }) => setDemoEnabled(Boolean(d.enabled)))
+      .then((d: { enabled?: boolean; studentEnabled?: boolean }) => {
+        setDemoEnabled(Boolean(d.enabled));
+        setDemoStudentEnabled(Boolean(d.studentEnabled));
+      })
       .catch(() => setDemoEnabled(false));
   }, [refresh]);
 
@@ -57,14 +63,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return user;
   }, []);
 
-  const signup = useCallback(async (name: string, email: string, password: string) => {
-    const { user } = await api.signup({ name, email, password });
+  const signup = useCallback(
+    async (name: string, email: string, password: string, role: "TEACHER" | "STUDENT", institution?: string) => {
+      const { user } = await api.signup({ name, email, password, role, institution });
+      setUser(user);
+      return user;
+    },
+    []
+  );
+
+  const demoSignin = useCallback(async () => {
+    const { user } = await api.demoSignin();
     setUser(user);
     return user;
   }, []);
 
-  const demoSignin = useCallback(async () => {
-    const { user } = await api.demoSignin();
+  const demoStudentSignin = useCallback(async () => {
+    const { user } = await api.demoStudentSignin();
     setUser(user);
     return user;
   }, []);
@@ -79,7 +94,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, loading, demoEnabled, signin, signup, demoSignin, signout, refresh, setUser }}
+      value={{
+        user,
+        loading,
+        demoEnabled,
+        demoStudentEnabled,
+        signin,
+        signup,
+        demoSignin,
+        demoStudentSignin,
+        signout,
+        refresh,
+        setUser,
+      }}
     >
       {children}
     </AuthContext.Provider>

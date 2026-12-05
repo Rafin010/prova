@@ -6,11 +6,18 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { logger } from "../utils/logger.js";
 
+export const ROLE_VALUES = ["TEACHER", "STUDENT"] as const;
+export type Role = (typeof ROLE_VALUES)[number];
+
 export const userSchema = z.object({
   id: z.string(),
   name: z.string().min(2).max(60),
   email: z.string().email(),
   passwordHash: z.string().min(10),
+  // Two faces (Section 2.3). Existing accounts predate roles and were created
+  // by the teacher face, so they default to TEACHER.
+  role: z.enum(ROLE_VALUES).default("TEACHER"),
+  institution: z.string().max(120).optional().default(""),
   createdAt: z.string(),
 });
 export type User = z.infer<typeof userSchema>;
@@ -85,8 +92,15 @@ function writeAll(data: UsersFile): void {
   fs.renameSync(TMP_PATH, USERS_PATH);
 }
 
-export function publicUser(u: User): { id: string; name: string; email: string; createdAt: string } {
-  return { id: u.id, name: u.name, email: u.email, createdAt: u.createdAt };
+export function publicUser(u: User): {
+  id: string;
+  name: string;
+  email: string;
+  role: Role;
+  institution: string;
+  createdAt: string;
+} {
+  return { id: u.id, name: u.name, email: u.email, role: u.role, institution: u.institution ?? "", createdAt: u.createdAt };
 }
 
 export const users = {
@@ -103,13 +117,21 @@ export const users = {
     return readAll().users.length;
   },
 
-  async create(name: string, email: string, password: string): Promise<User> {
+  async create(
+    name: string,
+    email: string,
+    password: string,
+    role: Role = "TEACHER",
+    institution = ""
+  ): Promise<User> {
     const hash = await bcrypt.hash(password, 12);
     const user: User = {
       id: `user_${randomUUID().slice(0, 8)}`,
       name: name.trim(),
       email: email.trim().toLowerCase(),
       passwordHash: hash,
+      role,
+      institution: institution.trim().slice(0, 120),
       createdAt: new Date().toISOString(),
     };
     await withLock(() => {
@@ -129,12 +151,13 @@ export const users = {
     return bcrypt.compare(password, u.passwordHash);
   },
 
-  async updateName(id: string, name: string): Promise<User | null> {
+  async updateProfile(id: string, name: string, institution?: string): Promise<User | null> {
     return withLock(() => {
       const all = readAll();
       const u = all.users.find((x) => x.id === id);
       if (!u) return null;
       u.name = name.trim();
+      if (institution !== undefined) u.institution = institution.trim().slice(0, 120);
       writeAll(all);
       return u;
     });

@@ -2,14 +2,22 @@
 
 Prova has two faces that share one verified task library and one sandbox.
 
-- **Teacher face** - generates original coding problems, writes reference
-  solutions, produces tests whose expected outputs are computed by execution
-  (never written by the model), and runs a 7-stage validation pipeline until a
-  task is provably Verified.
-- **Student face** - benchmarks solvers against those tasks blind: a solver
-  receives only the problem statement, constraints, examples and starter
-  signature, and the sandbox scores its code against the hidden tests.
-  pass@1, mean score and per-test failures all come from real executions.
+- **Teacher face** (`/teacher`, role TEACHER) - generates original coding
+  problems, writes reference solutions, produces tests whose expected outputs
+  are computed by execution (never written by the model), and runs a 7-stage
+  validation pipeline until a task is provably Verified.
+- **Student face** (`/student`, role STUDENT) - solves Verified tasks with
+  real code and benchmarks solvers against them blind: a solver receives only
+  the problem statement, constraints, examples and starter signature, and the
+  sandbox scores its code against the hidden tests. Every score comes from a
+  real execution, never an estimate.
+
+Roles are chosen at signup with a role card (or deep links
+`/signup?role=teacher` and `/signup?role=student`), enforced server-side on
+every API route (students get 403 on teacher endpoints and vice versa), and
+each face has its own navigation and pages. A student never sees a reference
+solution, hidden tests or expected outputs; a teacher cannot submit student
+attempts.
 
 Built for the Innodata AI Hackathon 2026, Challenge 01 - Coding Task Factory.
 
@@ -47,6 +55,7 @@ Vite dev server on :5173 with an /api proxy).
 | `JWT_SECRET` | yes in production | Session signing key; server exits without it in production. Dev generates an ephemeral key |
 | `SMTP_HOST` / `SMTP_USER` / `SMTP_PASS` / `MAIL_FROM` | no | Password-reset email. Without SMTP the forgot endpoint says so honestly; dev logs the reset link to the console |
 | `DEMO_EMAIL` / `DEMO_PASSWORD` | no | Creates the demo account at first boot and enables the demo sign-in buttons. Change them for public deployments |
+| `DEMO_STUDENT_EMAIL` / `DEMO_STUDENT_PASSWORD` | no | Creates a second demo account with the STUDENT role and enables the student demo button |
 | `CLIENT_ORIGIN` | no | Allowed CORS origin in development, default `http://localhost:5173` |
 | `VITE_REPO_URL` | no | GitHub link in the landing footer (client build-time) |
 
@@ -56,9 +65,12 @@ generation returns a clear error naming the missing key.
 ## Demo credentials
 
 Set `DEMO_EMAIL` and `DEMO_PASSWORD` in `.env` before first boot (for example
-`demo@prova.dev` / `demo1234`). The landing page's "Try the demo" button and
-the sign-in page's "Use demo account" button sign in with one click. Change
-these values for any deployment reachable by others.
+`demo@prova.dev` / `demo1234`) for the demo TEACHER account, and
+`DEMO_STUDENT_EMAIL` / `DEMO_STUDENT_PASSWORD` (for example
+`student@prova.dev` / `student1234`) for the demo STUDENT account. The
+landing page's demo button and the sign-in page's two "Use demo account"
+buttons (one per role) sign in with one click. Change these values for any
+deployment reachable by others.
 
 ## The validation pipeline (how generation works)
 

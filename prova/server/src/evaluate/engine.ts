@@ -37,6 +37,8 @@ export interface TaskRunOutcome {
   durationMs: number;
   solverCode: string;
   firstFailure: { input: string; expected: string; actualOrError: string } | null;
+  /** per-test pass/fail by index (never carries expected outputs) */
+  perTest: Array<{ index: number; passed: boolean }>;
 }
 
 /** Runs solver code against one task's tests in the sandbox. */
@@ -54,6 +56,7 @@ export async function runSolverAgainstTask(
       durationMs: 0,
       solverCode: "",
       firstFailure: null,
+      perTest: [],
     };
   }
   const started = Date.now();
@@ -76,6 +79,7 @@ export async function runSolverAgainstTask(
           durationMs: Date.now() - started,
           solverCode: "",
           firstFailure: null,
+          perTest: [],
         };
       }
       code = res.code;
@@ -89,6 +93,7 @@ export async function runSolverAgainstTask(
         durationMs: 0,
         solverCode: "",
         firstFailure: null,
+        perTest: [],
       };
     }
   } catch (err) {
@@ -101,6 +106,7 @@ export async function runSolverAgainstTask(
       durationMs: Date.now() - started,
       solverCode: "",
       firstFailure: null,
+      perTest: [],
     };
   }
 
@@ -117,6 +123,8 @@ export async function executeAgainstTests(
   const timeoutMs = getSettings().validation.timeout_s * 1000;
   let passed = 0;
   let firstFailure: { input: string; expected: string; actualOrError: string } | null = null;
+  const perTest: Array<{ index: number; passed: boolean }> = [];
+  let index = 0;
 
   for (const t of tests) {
     let actual = "";
@@ -143,6 +151,8 @@ export async function executeAgainstTests(
         firstFailure = { input: t.input, expected: t.expected, actualOrError: "[runner error]" };
       }
     }
+    perTest.push({ index, passed: ok });
+    index++;
     if (ok) passed++;
   }
 
@@ -155,6 +165,7 @@ export async function executeAgainstTests(
     durationMs: generationMs + (Date.now() - started),
     solverCode: code,
     firstFailure,
+    perTest,
   };
 }
 

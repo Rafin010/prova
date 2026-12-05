@@ -5,7 +5,9 @@ import cookieParser from "cookie-parser";
 import { fileURLToPath } from "node:url";
 import { config } from "./config.js";
 import { authRouter, ensureDemoUser, demoConfigured } from "./routes/auth.js";
-import { attachUser, requireAuth, requireJwtSecret } from "./auth/middleware.js";
+import { attachUser, requireAuth, requireRole, requireJwtSecret } from "./auth/middleware.js";
+import { studentRouter } from "./routes/student.js";
+import { attemptStore } from "./store/attempts.js";
 import { tasksRouter } from "./routes/tasks.js";
 import { generateRouter } from "./routes/generate.js";
 import { evaluateRouter } from "./routes/evaluate.js";
@@ -122,16 +124,23 @@ app.get("/api/export/library", async (_req, res) => {
   res.setHeader("Content-Disposition", 'attachment; filename="prova-library.json"');
   res.send(JSON.stringify(verified, null, 2));
 });
-app.use("/api/tasks", tasksRouter);
-app.use("/api/generate", generateRouter);
-app.use("/api/evaluate", evaluateRouter);
-app.use("/api/engine", engineRouter);
-app.use("/api/code", codeRouter);
+// Section 2.3: role enforcement happens on the server for every protected route.
+app.use("/api/student", requireRole("STUDENT"), studentRouter);
+app.use("/api/tasks", requireRole("TEACHER"), tasksRouter);
+app.use("/api/generate", requireRole("TEACHER"), generateRouter);
+app.use("/api/evaluate", requireRole("TEACHER"), evaluateRouter);
+app.use("/api/engine", requireRole("TEACHER"), engineRouter);
+// The syntax checker runs user-provided code through the sandbox parser and
+// carries no task data, so both faces use it (the student Monaco editor's
+// live diagnostics call it).
+app.use("/api/code", requireAuth, codeRouter);
+// Settings are read by both faces (appearance affects the shared shell), but
+// only a teacher may change them: students get 403 on writes.
 app.use("/api/settings", settingsRouter);
-app.use("/api/data", dataRouter);
-app.use("/api/solvers", solversRouter);
-app.use("/api/benchmarks", benchmarksRouter);
-app.use("/api/evals", evaluateApiRouter);
+app.use("/api/data", requireRole("TEACHER"), dataRouter);
+app.use("/api/solvers", requireRole("TEACHER"), solversRouter);
+app.use("/api/benchmarks", requireRole("TEACHER"), benchmarksRouter);
+app.use("/api/evals", requireRole("TEACHER"), evaluateApiRouter);
 
 app.get("/api/stats", async (_req, res) => {
   const all = await repository.list();
@@ -172,6 +181,13 @@ app.get("/api/stats", async (_req, res) => {
     }
   }
 
+  // Section 8.3: real student activity counts for the teacher dashboard.
+  const { attempts } = attemptStore.all();
+  const avgHumanScore =
+    attempts.length === 0
+      ? null
+      : Math.round(attempts.reduce((s, a) => s + a.score, 0) / attempts.length);
+
   res.json({
     total_generated: total,
     total_verified: verified.length,
@@ -181,6 +197,8 @@ app.get("/api/stats", async (_req, res) => {
     by_difficulty: byDifficulty,
     benchmark_runs: evalRuns.length,
     best_pass_at_1: bestPassAt1,
+    student_attempts: attempts.length,
+    average_human_score: avgHumanScore,
     recent,
   });
 });

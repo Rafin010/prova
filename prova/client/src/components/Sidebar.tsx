@@ -9,18 +9,34 @@ import {
   Settings2 as SettingsIcon,
   Bot,
   Trophy,
+  GraduationCap,
+  BookOpen,
+  FlaskConical,
+  History,
 } from "lucide-react";
 import { api } from "../lib/api";
+import { useAuth } from "../lib/auth";
 import { cx } from "../lib/utils";
 import { useToast } from "./Toast";
 
-const nav = [
-  { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { to: "/generate", label: "Generate Task", icon: FilePlus2 },
-  { to: "/library", label: "Task Library", icon: LibraryBig },
-  { to: "/solvers", label: "Solvers", icon: Bot },
-  { to: "/benchmarks", label: "Benchmarks", icon: Trophy },
+const teacherNav = [
+  { to: "/teacher", label: "Dashboard", icon: LayoutDashboard },
+  { to: "/teacher/generate", label: "Generate Task", icon: FilePlus2 },
+  { to: "/teacher/library", label: "Task Library", icon: LibraryBig },
+  { to: "/teacher/solvers", label: "Solvers", icon: Bot },
+  { to: "/teacher/benchmarks", label: "Benchmarks", icon: Trophy },
 ];
+
+const studentNav = [
+  { to: "/student", label: "Dashboard", icon: LayoutDashboard },
+  { to: "/student/browse", label: "Browse Tasks", icon: BookOpen },
+  { to: "/student/solver-lab", label: "Solver Lab", icon: FlaskConical },
+  { to: "/student/attempts", label: "My Attempts", icon: History },
+];
+
+function navFor(role: "TEACHER" | "STUDENT") {
+  return role === "TEACHER" ? teacherNav : studentNav;
+}
 
 const NAV_ITEM =
   "flex items-center gap-3 rounded-[10px] px-3 py-2.5 text-[14px] font-medium transition-colors duration-[120ms]";
@@ -84,13 +100,15 @@ function CollapsedLogo({ onClick }: { onClick: () => void }) {
 }
 
 function FullNav({ onClose }: { onClose?: () => void }) {
+  const { user } = useAuth();
+  const nav = navFor(user?.role ?? "TEACHER");
   return (
     <>
       {nav.map(({ to, label, icon: Icon }) => (
         <NavLink
           key={to}
           to={to}
-          end={to === "/"}
+          end={to === "/teacher" || to === "/student"}
           onClick={onClose}
           className={({ isActive }) =>
             cx(
@@ -108,13 +126,15 @@ function FullNav({ onClose }: { onClose?: () => void }) {
 }
 
 function IconNav() {
+  const { user } = useAuth();
+  const nav = navFor(user?.role ?? "TEACHER");
   return (
     <>
       {nav.map(({ to, label, icon: Icon }) => (
         <NavLink
           key={to}
           to={to}
-          end={to === "/"}
+          end={to === "/teacher" || to === "/student"}
           aria-label={label}
           title={label}
           className={({ isActive }) =>
@@ -134,9 +154,11 @@ function IconNav() {
 }
 
 function SettingsNavItem({ onClose }: { onClose?: () => void }) {
+  const { user } = useAuth();
+  const settingsPath = user?.role === "STUDENT" ? "/student/settings" : "/teacher/settings";
   return (
     <NavLink
-      to="/settings"
+      to={settingsPath}
       onClick={onClose}
       className={({ isActive }) =>
         cx(
@@ -153,9 +175,11 @@ function SettingsNavItem({ onClose }: { onClose?: () => void }) {
 }
 
 function SettingsIconNavItem() {
+  const { user } = useAuth();
+  const settingsPath = user?.role === "STUDENT" ? "/student/settings" : "/teacher/settings";
   return (
     <NavLink
-      to="/settings"
+      to={settingsPath}
       aria-label="Settings"
       title="Settings"
       className={({ isActive }) =>
@@ -186,6 +210,7 @@ export function Sidebar({
   onToggleCollapse: () => void;
 }) {
   const { toast } = useToast();
+  const { user } = useAuth();
 
   // Mobile drawer: close on Escape and lock body scroll while open.
   useEffect(() => {
@@ -237,7 +262,7 @@ export function Sidebar({
         <FullNav onClose={onClose} />
       </nav>
 
-      <div className="px-3 pb-2">
+      <div className={cx("px-3 pb-2", user?.role === "STUDENT" && "hidden")}>
         <div className="border border-line bg-canvas/70 p-3.5">
           <p className="micro-label">Factory status</p>
           <p className="mt-1.5 text-[24px] font-semibold text-ink">

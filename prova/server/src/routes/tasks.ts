@@ -1,5 +1,7 @@
 import { Router } from "express";
 import { repository } from "../store/repository.js";
+import { attemptStore } from "../store/attempts.js";
+import { users } from "../store/users.js";
 import { listTasksQuerySchema, type TaskPackage } from "../schemas.js";
 import type { AuthedRequest } from "../auth/middleware.js";
 
@@ -42,6 +44,56 @@ tasksRouter.get("/", async (req: AuthedRequest, res) => {
   const limit = q.limit ?? 50;
   const items = all.slice(offset, offset + limit).map(toListItem);
   res.json({ items, total });
+});
+
+// Section 8.2: real student activity for one task (teacher face only).
+tasksRouter.get("/:id/results", async (req, res) => {
+  const task = await repository.get(req.params.id);
+  if (!task) {
+    res.status(404).json({ error: "Task not found" });
+    return;
+  }
+  const attempts = attemptStore.listAttemptsByTask(task.id);
+  const runs = attemptStore.listSolverRunsByTask(task.id);
+  const rows = [
+    ...attempts.map((a) => ({
+      kind: "attempt" as const,
+      id: a.id,
+      solverType: "HUMAN" as const,
+      passed: a.passed,
+      total: a.total,
+      score: a.score,
+      durationMs: a.durationMs,
+      createdAt: a.createdAt,
+    })),
+    ...runs.map((r) => ({
+      kind: "solverRun" as const,
+      id: r.id,
+      solverType: r.solverType,
+      passed: r.passed,
+      total: r.total,
+      score: r.score,
+      durationMs: r.durationMs,
+      createdAt: r.createdAt,
+    })),
+  ];
+  const names = new Map<string, string>();
+  await Promise.all(
+    rows.map(async (row) => {
+      const userId = attempts.find((a) => a.id === row.id)?.userId ?? runs.find((r) => r.id === row.id)?.triggeredBy;
+      if (!userId) return;
+      if (!names.has(userId)) {
+        const u = await users.byId(userId);
+        names.set(userId, u?.name ?? "Unknown user");
+      }
+    })
+  );
+  res.json({
+    items: rows.map((row) => {
+      const userId = attempts.find((a) => a.id === row.id)?.userId ?? runs.find((r) => r.id === row.id)?.triggeredBy;
+      return { ...row, studentName: userId ? names.get(userId) ?? "Unknown user" : "Unknown user" };
+    }),
+  });
 });
 
 tasksRouter.get("/:id/export", async (req, res) => {

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { Code2, Eye, EyeOff, Loader2, AlertTriangle } from "lucide-react";
+import { Code2, Eye, EyeOff, Loader2, AlertTriangle, GraduationCap, Presentation, Check } from "lucide-react";
 import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { cx } from "../lib/utils";
@@ -76,10 +76,10 @@ function PasswordInput({
   );
 }
 
-function AuthShell({ children, title }: { children: React.ReactNode; title: string }) {
+function AuthShell({ children, title, wide }: { children: React.ReactNode; title: string; wide?: boolean }) {
   return (
-    <div className="dot-grid flex min-h-screen items-center justify-center px-4 py-10">
-      <div className="glass w-full max-w-md p-7">
+    <div className="flex min-h-screen items-center justify-center px-4 py-10">
+      <div className={`glass w-full p-7 ${wide ? "max-w-xl" : "max-w-md"}`}>
         <Link to="/" className="mx-auto flex w-fit items-center gap-2.5">
           <span className="flex h-9 w-9 items-center justify-center rounded-control bg-primary text-white">
             <Code2 size={17} />
@@ -104,10 +104,12 @@ function ErrorBanner({ message }: { message: string | null }) {
 }
 
 export function SignIn() {
-  const { signin, demoSignin, demoEnabled } = useAuth();
+  const { signin, demoSignin, demoEnabled, demoStudentSignin, demoStudentEnabled } = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const next = params.get("next") || "/dashboard";
+  const explicitNext = params.get("next");
+  const homeFor = (role?: string) => (role === "STUDENT" ? "/student" : "/teacher");
+  const go = (role?: string) => navigate(explicitNext || homeFor(role), { replace: true });
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -115,7 +117,6 @@ export function SignIn() {
   const [busy, setBusy] = useState(false);
   const [demoBusy, setDemoBusy] = useState(false);
 
-  const go = () => navigate(next, { replace: true });
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -127,8 +128,8 @@ export function SignIn() {
     setBusy(true);
     setError(null);
     try {
-      await signin(email, password);
-      go();
+      const user = await signin(email, password);
+      go(user.role);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Sign in failed");
       setBusy(false);
@@ -139,8 +140,20 @@ export function SignIn() {
     setDemoBusy(true);
     setError(null);
     try {
-      await demoSignin();
-      go();
+      const user = await demoSignin();
+      go(user.role);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Demo sign in failed");
+      setDemoBusy(false);
+    }
+  };
+
+  const demoStudent = async () => {
+    setDemoBusy(true);
+    setError(null);
+    try {
+      const user = await demoStudentSignin();
+      go(user.role);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Demo sign in failed");
       setDemoBusy(false);
@@ -175,12 +188,20 @@ export function SignIn() {
           Sign in
         </button>
       </form>
-      {demoEnabled && (
-        <button onClick={demo} disabled={demoBusy} className="btn-ghost mt-2.5 w-full">
-          {demoBusy && <Loader2 size={16} className="animate-spin" />}
-          Use demo account
-        </button>
-      )}
+      <div className="mt-2.5 grid gap-2 sm:grid-cols-2">
+        {demoEnabled && (
+          <button onClick={demo} disabled={demoBusy} className="btn-ghost w-full">
+            {demoBusy && <Loader2 size={16} className="animate-spin" />}
+            Demo teacher
+          </button>
+        )}
+        {demoStudentEnabled && (
+          <button onClick={demoStudent} disabled={demoBusy} className="btn-ghost w-full">
+            {demoBusy && <Loader2 size={16} className="animate-spin" />}
+            Demo student
+          </button>
+        )}
+      </div>
       <div className="mt-5 flex items-center justify-between text-[13px]">
         <Link to="/forgot" className="text-primary hover:text-primary-hover">Forgot password?</Link>
         <Link to="/signup" className="text-primary hover:text-primary-hover">Create an account</Link>
@@ -193,40 +214,105 @@ export function SignUp() {
   const { signup } = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const next = params.get("next") || "/dashboard";
+  const [role, setRole] = useState<"TEACHER" | "STUDENT" | null>(
+    params.get("role") === "teacher" ? "TEACHER" : params.get("role") === "student" ? "STUDENT" : null
+  );
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [institution, setInstitution] = useState("");
   const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [fieldErrors, setFieldErrors] = useState<{ name?: string; email?: string; password?: string }>({});
+  const [fieldErrors, setFieldErrors] = useState<{
+    name?: string;
+    email?: string;
+    password?: string;
+    confirm?: string;
+    role?: string;
+  }>({});
   const [busy, setBusy] = useState(false);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const errs: typeof fieldErrors = {};
+    if (!role) errs.role = "Select Teacher or Student to continue";
     if (name.trim().length < 2) errs.name = "Name must be at least 2 characters";
     if (!/^\S+@\S+\.\S+$/.test(email)) errs.email = "Enter a valid email address";
     if (password.length < 8 || !/[a-zA-Z]/.test(password) || !/[0-9]/.test(password))
       errs.password = "At least 8 characters with one letter and one digit";
+    if (confirm !== password) errs.confirm = "Passwords do not match";
     setFieldErrors(errs);
-    if (Object.keys(errs).length) return;
+    if (Object.keys(errs).length || !role) return;
     setBusy(true);
     setError(null);
     try {
-      await signup(name.trim(), email, password);
-      navigate(next, { replace: true });
+      const user = await signup(name.trim(), email, password, role, institution.trim());
+      navigate(user.role === "TEACHER" ? "/teacher" : "/student", { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Sign up failed");
       setBusy(false);
     }
   };
 
+  const roleCards: Array<{
+    value: "TEACHER" | "STUDENT";
+    title: string;
+    line: string;
+    icon: typeof GraduationCap;
+  }> = [
+    {
+      value: "STUDENT",
+      title: "I am a Student",
+      line: "Solve verified coding tasks and test Human, LLM and Naive solvers.",
+      icon: GraduationCap,
+    },
+    {
+      value: "TEACHER",
+      title: "I am a Teacher",
+      line: "Generate, verify and manage coding tasks with execution proof.",
+      icon: Presentation,
+    },
+  ];
+
   return (
-    <AuthShell title="Create your account">
+    <AuthShell title="Create your account" wide>
       <ErrorBanner message={error} />
       <form onSubmit={submit} className="space-y-4" noValidate>
+        <fieldset>
+          <legend className="micro-label mb-2 block">Choose your face</legend>
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            {roleCards.map((c) => {
+              const selected = role === c.value;
+              return (
+                <button
+                  key={c.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  onClick={() => setRole(c.value)}
+                  className={cx(
+                    "relative rounded-card border p-3.5 text-left transition-all duration-150",
+                    selected
+                      ? "border-2 border-primary bg-primary-soft"
+                      : "border-line bg-surface hover:border-primary"
+                  )}
+                >
+                  {selected && (
+                    <span className="absolute right-2.5 top-2.5 flex h-4.5 w-4.5 h-[18px] w-[18px] items-center justify-center rounded-full bg-primary text-white">
+                      <Check size={11} strokeWidth={3} />
+                    </span>
+                  )}
+                  <c.icon size={18} className={cx("mb-1.5", selected ? "text-primary" : "text-muted")} />
+                  <p className="text-[13.5px] font-semibold text-ink">{c.title}</p>
+                  <p className="mt-0.5 text-[12px] leading-snug text-muted">{c.line}</p>
+                </button>
+              );
+            })}
+          </div>
+          {fieldErrors.role && <p className="mt-1.5 text-[12.5px] text-danger">{fieldErrors.role}</p>}
+        </fieldset>
         <div>
-          <label htmlFor="su-name" className="micro-label mb-1.5 block">Display name</label>
+          <label htmlFor="su-name" className="micro-label mb-1.5 block">Full name</label>
           <input
             id="su-name"
             value={name}
@@ -249,6 +335,17 @@ export function SignUp() {
           {fieldErrors.email && <p className="mt-1 text-[12.5px] text-danger">{fieldErrors.email}</p>}
         </div>
         <div>
+          <label htmlFor="su-inst" className="micro-label mb-1.5 block">
+            {role === "TEACHER" ? "Institution or organisation (optional)" : "Institution or class (optional)"}
+          </label>
+          <input
+            id="su-inst"
+            value={institution}
+            onChange={(e) => setInstitution(e.target.value)}
+            className="input"
+          />
+        </div>
+        <div>
           <PasswordInput
             label="Password"
             value={password}
@@ -258,6 +355,13 @@ export function SignUp() {
           />
           <StrengthMeter pw={password} />
         </div>
+        <PasswordInput
+          label="Confirm password"
+          value={confirm}
+          onChange={setConfirm}
+          autoComplete="new-password"
+          error={fieldErrors.confirm}
+        />
         <button type="submit" disabled={busy} className="btn-primary w-full">
           {busy && <Loader2 size={16} className="animate-spin" />}
           Create account

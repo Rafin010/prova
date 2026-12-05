@@ -42,6 +42,22 @@ export async function requireAuth(req: AuthedRequest, res: Response, next: NextF
   next();
 }
 
+// Section 2.3: every protected endpoint checks the role on the server.
+// Client-side hiding alone is not security.
+export function requireRole(role: "TEACHER" | "STUDENT") {
+  return (req: AuthedRequest, res: Response, next: NextFunction): void => {
+    if (!req.user) {
+      res.status(401).json({ error: "Sign in to use the Prova API" });
+      return;
+    }
+    if (req.user.role !== role) {
+      res.status(403).json({ error: `This endpoint is restricted to the ${role.toLowerCase()} face` });
+      return;
+    }
+    next();
+  };
+}
+
 export function requireJwtSecret(): void {
   // config.JWT_SECRET is dev-fallback generated; the raw env decides here.
   if (config.NODE_ENV === "production" && !process.env.JWT_SECRET) {

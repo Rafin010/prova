@@ -16,6 +16,13 @@ import type {
   TaskListItem,
   TaskPackage,
   User,
+  PerTest,
+  PublicRunSample,
+  StudentAttempt,
+  StudentSolverRun,
+  StudentTask,
+  StudentDashboard,
+  TaskStudentResults,
 } from "./types";
 
 export class ApiRequestError extends Error {
@@ -127,7 +134,7 @@ export const api = {
   exportLibraryUrl: "/api/export/library",
 
   // ---- auth ----
-  signup: (body: { name: string; email: string; password: string }) =>
+  signup: (body: { name: string; email: string; password: string; role: "TEACHER" | "STUDENT"; institution?: string }) =>
     request<{ user: User }>("/api/auth/signup", { method: "POST", body: JSON.stringify(body) }),
 
   signin: (body: { email: string; password: string }) =>
@@ -135,11 +142,61 @@ export const api = {
 
   demoSignin: () => request<{ user: User }>("/api/auth/demo", { method: "POST" }),
 
+  demoStudentSignin: () => request<{ user: User }>("/api/auth/demo-student", { method: "POST" }),
+
+  // ---- student face (Section 9.2) ----
+
+  studentTasks: (query?: { q?: string; topic?: string; difficulty?: string }) => {
+    const p = new URLSearchParams();
+    if (query?.q) p.set("q", query.q);
+    if (query?.topic) p.set("topic", query.topic);
+    if (query?.difficulty) p.set("difficulty", query.difficulty);
+    const qs = p.toString();
+    return request<{ items: StudentTask[]; total: number }>(`/api/student/tasks${qs ? `?${qs}` : ""}`);
+  },
+
+  studentTask: (id: string) =>
+    request<{ task: StudentTask; myAttempts: StudentAttempt[] }>(`/api/student/tasks/${id}`),
+
+  studentRun: (body: { taskId: string; code: string }) =>
+    request<{
+      status: string;
+      passed: number;
+      total: number;
+      score: number;
+      durationMs: number;
+      perTest: PerTest[];
+      publicSample: boolean;
+      tests: PublicRunSample[];
+      firstFailure: { input: string; expected: string; actualOrError: string } | null;
+    }>("/api/student/run", { method: "POST", body: JSON.stringify(body) }),
+
+  studentSubmit: (body: { taskId: string; code: string }) =>
+    request<{ attempt: StudentAttempt }>("/api/student/submit", { method: "POST", body: JSON.stringify(body) }),
+
+  studentSolverRun: (body: { taskId: string; solverType: "LLM" | "NAIVE" }) =>
+    request<{ run: StudentSolverRun; weakTests?: boolean }>("/api/student/solver-run", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+
+  studentAttempts: () =>
+    request<{ attempts: StudentAttempt[]; solverRuns: StudentSolverRun[] }>("/api/student/attempts"),
+
+  studentAttempt: (id: string) =>
+    request<{ kind: "attempt" | "solverRun"; attempt?: StudentAttempt; solverRun?: StudentSolverRun; task: StudentTask | null }>(
+      `/api/student/attempts/${id}`
+    ),
+
+  studentDashboard: () => request<StudentDashboard>("/api/student/dashboard"),
+
+  taskResults: (id: string) => request<TaskStudentResults>(`/api/tasks/${id}/results`),
+
   signout: () => request<{ ok: boolean }>("/api/auth/signout", { method: "POST" }),
 
   me: () => request<{ user: User | null }>("/api/auth/me"),
 
-  updateProfile: (body: { name: string }) =>
+  updateProfile: (body: { name: string; institution?: string }) =>
     request<{ user: User }>("/api/auth/profile", { method: "PUT", body: JSON.stringify(body) }),
 
   changePassword: (body: { currentPassword: string; newPassword: string }) =>

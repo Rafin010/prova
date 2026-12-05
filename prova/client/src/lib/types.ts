@@ -89,6 +89,8 @@ export interface Stats {
   by_difficulty: Record<string, number>;
   benchmark_runs: number;
   best_pass_at_1: { solver_name: string; percent: number } | null;
+  student_attempts: number;
+  average_human_score: number | null;
   recent: TaskListItem[];
 }
 
@@ -99,11 +101,97 @@ export interface PublicStats {
   mean_validation_pass_rate: number;
 }
 
+export type Role = "TEACHER" | "STUDENT";
+
 export interface User {
   id: string;
   name: string;
   email: string;
+  role: Role;
+  institution: string;
   createdAt: string;
+}
+
+// ---- student face (Section 9.1) ----
+
+export interface PerTest {
+  index: number;
+  passed: boolean;
+}
+
+export interface StudentTask {
+  id: string;
+  title: string;
+  topic: string;
+  difficulty: string;
+  language: string;
+  statement: string;
+  input_format: string;
+  output_format: string;
+  constraints: string[];
+  examples: Array<{ input: string; output: string }>;
+  myBestScore: number | null;
+}
+
+export interface StudentAttempt {
+  id: string;
+  userId: string;
+  taskId: string;
+  code: string;
+  passed: number;
+  total: number;
+  score: number;
+  durationMs: number;
+  perTest: PerTest[];
+  status: "passed" | "failed";
+  createdAt: string;
+}
+
+export interface StudentSolverRun {
+  id: string;
+  taskId: string;
+  solverType: "LLM" | "NAIVE";
+  code: string;
+  provider: string;
+  model: string;
+  passed: number;
+  total: number;
+  score: number;
+  durationMs: number;
+  attempts: number;
+  perTest: PerTest[];
+  status: "passed" | "failed" | "error";
+  triggeredBy: string;
+  createdAt: string;
+}
+
+export interface StudentDashboard {
+  tasksAvailable: number;
+  myAttempts: number;
+  solverRuns: number;
+  myAverageScore: number | null;
+  recent: StudentAttempt[];
+}
+
+export interface PublicRunSample {
+  index: number;
+  passed: boolean;
+  input: string;
+  expected: string;
+}
+
+export interface TaskStudentResults {
+  items: Array<{
+    kind: "attempt" | "solverRun";
+    id: string;
+    solverType: "HUMAN" | "LLM" | "NAIVE";
+    passed: number;
+    total: number;
+    score: number;
+    durationMs: number;
+    createdAt: string;
+    studentName: string;
+  }>;
 }
 
 export type SolverType = "llm" | "naive" | "human";

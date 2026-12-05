@@ -17,6 +17,8 @@ const envSchema = z.object({
   MAIL_FROM: z.string().optional().default(""),
   DEMO_EMAIL: z.string().optional().default(""),
   DEMO_PASSWORD: z.string().optional().default(""),
+  DEMO_STUDENT_EMAIL: z.string().optional().default(""),
+  DEMO_STUDENT_PASSWORD: z.string().optional().default(""),
 });
 
 export type Config = z.infer<typeof envSchema>;

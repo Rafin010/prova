@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { AnimatePresence, motion, MotionConfig } from "framer-motion";
 import { Sidebar } from "./components/Sidebar";
 import { Topbar } from "./components/Topbar";
@@ -18,6 +18,12 @@ import { Settings } from "./pages/Settings";
 import { Solvers } from "./pages/Solvers";
 import { Benchmarks } from "./pages/Benchmarks";
 import { RunDetail } from "./pages/RunDetail";
+import { StudentDashboard } from "./pages/student/StudentDashboard";
+import { BrowseTasks } from "./pages/student/BrowseTasks";
+import { TaskAttempt } from "./pages/student/TaskAttempt";
+import { SolverLab } from "./pages/student/SolverLab";
+import { MyAttempts } from "./pages/student/MyAttempts";
+import { AttemptDetail } from "./pages/student/AttemptDetail";
 
 const COLLAPSE_KEY = "prova-sidebar-collapsed";
 
@@ -39,7 +45,7 @@ function useViewport(): Viewport {
   return viewport;
 }
 
-function Shell() {
+function Shell({ role }: { role: "TEACHER" | "STUDENT" }) {
   const [verifiedCount, setVerifiedCount] = useState<number | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(
@@ -58,11 +64,12 @@ function Shell() {
   };
 
   useEffect(() => {
+    if (role !== "TEACHER") return;
     api
       .stats()
       .then((s) => setVerifiedCount(s.total_verified))
       .catch(() => setVerifiedCount(null));
-  }, [location.pathname]);
+  }, [location.pathname, role]);
 
   // Apply persisted appearance settings (density) on boot.
   useEffect(() => {
@@ -75,7 +82,7 @@ function Shell() {
   }, []);
 
   return (
-    <div className="dot-grid min-h-screen">
+    <div className="min-h-screen">
       <Sidebar
         verifiedCount={verifiedCount}
         mobileOpen={mobileOpen}
@@ -102,15 +109,30 @@ function Shell() {
                 transition={{ duration: 0.18, ease: "easeOut" }}
               >
                 <Routes location={location}>
-                  <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-                  <Route path="/generate" element={<ProtectedRoute><Generate /></ProtectedRoute>} />
-                  <Route path="/tasks/:id" element={<ProtectedRoute><TaskDetail /></ProtectedRoute>} />
-                  <Route path="/library" element={<ProtectedRoute><Library /></ProtectedRoute>} />
-                  <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
-                  <Route path="/solvers" element={<ProtectedRoute><Solvers /></ProtectedRoute>} />
-                  <Route path="/benchmarks" element={<ProtectedRoute><Benchmarks /></ProtectedRoute>} />
-                  <Route path="/benchmarks/:id" element={<ProtectedRoute><RunDetail /></ProtectedRoute>} />
-                  <Route path="*" element={<Dashboard />} />
+                  {role === "TEACHER" ? (
+                    <>
+                      <Route index element={<Dashboard />} />
+                      <Route path="generate" element={<Generate />} />
+                      <Route path="tasks/:id" element={<TaskDetail />} />
+                      <Route path="library" element={<Library />} />
+                      <Route path="settings" element={<Settings />} />
+                      <Route path="solvers" element={<Solvers />} />
+                      <Route path="benchmarks" element={<Benchmarks />} />
+                      <Route path="benchmarks/:id" element={<RunDetail />} />
+                      <Route path="*" element={<Navigate to="/teacher" replace />} />
+                    </>
+                  ) : (
+                    <>
+                      <Route index element={<StudentDashboard />} />
+                      <Route path="browse" element={<BrowseTasks />} />
+                      <Route path="tasks/:id" element={<TaskAttempt />} />
+                      <Route path="solver-lab" element={<SolverLab />} />
+                      <Route path="attempts" element={<MyAttempts />} />
+                      <Route path="attempts/:id" element={<AttemptDetail />} />
+                      <Route path="settings" element={<Settings />} />
+                      <Route path="*" element={<Navigate to="/student" replace />} />
+                    </>
+                  )}
                 </Routes>
               </motion.div>
             </AnimatePresence>
@@ -134,8 +156,34 @@ export default function App() {
               <Route path="/signup" element={<SignUp />} />
               <Route path="/forgot" element={<Forgot />} />
               <Route path="/reset/:token" element={<Reset />} />
-              {/* authenticated app shell */}
-              <Route path="/*" element={<Shell />} />
+              {/* role faces (Section 2): auth and role are enforced here, so a
+                  wrong-role or unauthenticated visitor never enters a shell */}
+              <Route
+                path="/teacher/*"
+                element={
+                  <ProtectedRoute role="TEACHER">
+                    <Shell role="TEACHER" />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/student/*"
+                element={
+                  <ProtectedRoute role="STUDENT">
+                    <Shell role="STUDENT" />
+                  </ProtectedRoute>
+                }
+              />
+              {/* legacy paths: land each role on its own face */}
+              <Route path="/dashboard" element={<Navigate to="/teacher" replace />} />
+              <Route path="/generate" element={<Navigate to="/teacher/generate" replace />} />
+              <Route path="/library" element={<Navigate to="/teacher/library" replace />} />
+              <Route path="/settings" element={<Navigate to="/teacher/settings" replace />} />
+              <Route path="/solvers" element={<Navigate to="/teacher/solvers" replace />} />
+              <Route path="/benchmarks" element={<Navigate to="/teacher/benchmarks" replace />} />
+              <Route path="/benchmarks/:id" element={<Navigate to="/teacher/benchmarks" replace />} />
+              <Route path="/tasks/:id" element={<Navigate to="/teacher/library" replace />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </AuthProvider>
         </ToastProvider>
