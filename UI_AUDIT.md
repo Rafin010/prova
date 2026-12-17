@@ -44,6 +44,8 @@ Keyboard: first Tab on /signin moves focus to a visible element.
    the /tasks/:id evaluate panel). Recorded as a deliberate deviation from
    the F.1 route list; no dead link points to /ide.
 
+# Hello Fuck
+
 ## Left open (with reason)
 
 - None critical. All 115 automated checks pass; no horizontal overflow at any
