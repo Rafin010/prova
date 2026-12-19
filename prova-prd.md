@@ -223,5 +223,5 @@ Design system (mandatory):
 - Zero paid services used
 
 ---
-
+================================================================================================================================
 *End of PRD v1.0 — Prova. Companion files: `stitch-ui-prompt.md` (UI generation prompts), `prova-logo-prompt.md` (logo prompt).*
